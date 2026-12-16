@@ -1,6 +1,8 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://csglab.github.io/MPAQT/404.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/LICENSE-text.html</loc></url>
+<url><loc>https://csglab.github.io/MPAQT/MIGRATION.html</loc></url>
+<url><loc>https://csglab.github.io/MPAQT/RELEASING.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/articles/bulk-workflow.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/articles/index.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/articles/installation.html</loc></url>
@@ -9,6 +11,7 @@
 <url><loc>https://csglab.github.io/MPAQT/articles/single-cell-workflow.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/authors.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/index.html</loc></url>
+<url><loc>https://csglab.github.io/MPAQT/news/index.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/abundances.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/aggregate_sc_counts_by_cluster.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/bambu_to_mpaqt_counts.html</loc></url>
@@ -52,6 +55,7 @@
 <url><loc>https://csglab.github.io/MPAQT/reference/fit_prior_model_lme4.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/fitted.mpaqt_quant_result.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/gene_abundances.html</loc></url>
+<url><loc>https://csglab.github.io/MPAQT/reference/generate_prior.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/generate_t2g.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/generate_t2g_from_index.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/generate_t2g_from_transcripts.html</loc></url>
@@ -78,6 +82,7 @@
 <url><loc>https://csglab.github.io/MPAQT/reference/match_counts_to_index.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/match_lr_counts_to_index.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/mpaqt-package.html</loc></url>
+<url><loc>https://csglab.github.io/MPAQT/reference/mpaqt_flatten_pmatrices.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/mpaqt_index.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/mpaqt_postquant.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/mpaqt_prepare_long_reads.html</loc></url>
@@ -99,6 +104,7 @@
 <url><loc>https://csglab.github.io/MPAQT/reference/mpaqt_read_prequant.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/mpaqt_read_result.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/mpaqt_read_short_read_counts.html</loc></url>
+<url><loc>https://csglab.github.io/MPAQT/reference/mpaqt_save_inferred_counts.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/mpaqt_save_prequant.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/mpaqt_save_result.html</loc></url>
 <url><loc>https://csglab.github.io/MPAQT/reference/mpaqt_save_result_sc.html</loc></url>

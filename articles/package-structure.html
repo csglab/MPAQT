@@ -36,7 +36,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">mpaqt</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">2.4.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">2.5.1</span>
       </span>
     </div>
 
@@ -73,6 +73,12 @@
     </li>
   </ul>
 </li>
+<li>
+  <a href="../demo/index.html">MPAQT demo</a>
+</li>
+<li>
+  <a href="../news/index.html">Changelog</a>
+</li>
       </ul>
 <ul class="nav navbar-nav navbar-right">
 <li>
@@ -97,7 +103,7 @@
       <h1 data-toc-skip>Package Structure and Development Guide</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/csglab/MPAQT/blob/HEAD/vignettes/package-structure.Rmd" class="external-link"><code>vignettes/package-structure.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/csglab/MPAQT/blob/main/vignettes/package-structure.Rmd" class="external-link"><code>vignettes/package-structure.Rmd</code></a></small>
       <div class="hidden name"><code>package-structure.Rmd</code></div>
 
     </div>
@@ -106,12 +112,15 @@
     
 <p>This article describes the current MPAQT source layout, public R API,
 S3 objects, and development workflow. Function signatures and object
-fields below correspond to package version 2.4.0.</p>
+fields below correspond to package version 2.5.1.</p>
 <div class="section level2">
 <h2 id="repository-layout">Repository Layout<a class="anchor" aria-label="anchor" href="#repository-layout"></a>
 </h2>
 <pre class="text"><code>MPAQT/
 ├── R/                         # Package source
+├── src/                       # Compiled kernels and Rcpp bindings
+├── demo/                      # NeuroDiff and LongBench examples
+├── benchmarks/simulations/    # Simulation code
 ├── tests/testthat/            # Unit and integration tests
 ├── vignettes/                 # Source articles
 ├── man/                       # Generated Rd documentation
@@ -130,6 +139,11 @@ instead of generated HTML.</p>
 <div class="section level2">
 <h2 id="r-source-organization">R Source Organization<a class="anchor" aria-label="anchor" href="#r-source-organization"></a>
 </h2>
+<p><code>checkpoint.R</code> validates optional per-call EM checkpoints.
+<code>generate-prior.R</code> computes expression PCs.
+<code>count-inferred.R</code> exports inferred counts.
+<code>kernels.R</code> and <code>RcppExports.R</code> provide access to
+the compiled kernels in <code>src/</code>.</p>
 <p>Files in <code>R/</code> are grouped by responsibility:</p>
 <table class="table">
 <colgroup>
@@ -363,24 +377,33 @@ than invoking system commands directly.</p>
 <div class="section level2">
 <h2 id="testing">Testing<a class="anchor" aria-label="anchor" href="#testing"></a>
 </h2>
+<p>The <code>testthat</code> suite covers paired counting, per-call
+controls, numerical agreement between backends, long-read-only fits,
+prior generation and inferred counts. The small test fixtures run
+independently of the MPAQT demo downloads.</p>
 <p>The current tests are:</p>
 <pre class="text"><code>tests/testthat/
 ├── helper.R
 ├── test-algo-bias.R
 ├── test-algo-newton.R
+├── test-call-controls.R
+├── test-checkpoint.R
 ├── test-class-counts.R
 ├── test-class-index.R
 ├── test-class-result.R
 ├── test-integration-index.R
 ├── test-integration-quant.R
 ├── test-integration-sample-prep.R
+├── test-kallisto-paired.R
+├── test-long-read-ids.R
+├── test-quantification-251.R
 └── test-validate.R</code></pre>
 <p>Run the package tests from the repository root:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/test.html" class="external-link">test</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">test</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Run the full package check before release:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/check.html" class="external-link">check</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">check</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><code>tests/testthat/helper.R</code> defines reusable tool, fixture,
 temporary-directory, and mock-object helpers. Current integration tests
 skip directly when BUS parsing data or BSgenome is unavailable.</p>
@@ -393,7 +416,7 @@ for <code>man/*.Rd</code> and <code>NAMESPACE</code>. Do not edit
 generated files by hand.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Regenerate man/ and NAMESPACE</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/document.html" class="external-link">document</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">document</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Build the local pkgdown output in docs/</span></span>
 <span><span class="fu">pkgdown</span><span class="fu">::</span><span class="fu"><a href="https://pkgdown.r-lib.org/reference/build_site.html" class="external-link">build_site</a></span><span class="op">(</span>preview <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
@@ -411,12 +434,12 @@ change.</p>
 <code>class-*</code> responsibility.</li>
 <li>Use four-space indentation and <code>snake_case</code> names.</li>
 <li>Add regression tests for changed behavior.</li>
-<li>Run <code><a href="https://devtools.r-lib.org/reference/test.html" class="external-link">devtools::test()</a></code> and
-<code><a href="https://devtools.r-lib.org/reference/check.html" class="external-link">devtools::check()</a></code>.</li>
+<li>Run <code>devtools::test()</code> and
+<code>devtools::check()</code>.</li>
 <li>Regenerate roxygen and pkgdown output when public documentation
 changes.</li>
 </ol>
-<p>Report issues at <a href="https://github.com/csglab/MPAQT/issues">github.com/csglab/MPAQT/issues</a>.</p>
+<p>Report issues at <a href="https://github.com/csglab/MPAQT/issues" class="external-link uri">https://github.com/csglab/MPAQT/issues</a>.</p>
 </div>
   </div>
 
@@ -435,7 +458,7 @@ changes.</li>
 
 <div class="pkgdown">
   <p></p>
-<p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+<p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
       </footer>
