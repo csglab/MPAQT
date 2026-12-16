@@ -5,26 +5,41 @@
 #'
 #' Execute the core EM algorithm for transcript quantification with full
 #' parameter control. This is the main quantification phase that integrates
-#' short-read and optional long-read data.
+#' short-read, long-read, or joint data.
 #'
 #' @param index An `mpaqt_index` object
 #' @param sr_counts An `mpaqt_counts_sr` object with short-read EC counts
+#'   (optional when long-read counts are provided)
 #' @param lr_counts An `mpaqt_counts_lr` object with long-read counts (optional)
 #' @param prequant An `mpaqt_prequant` object with positional weights (optional)
 #' @param prior_model Prior specification: NULL (none), "shrinkage" (empirical),
 #'   "long_read" (from LR data), or a list with `mean` and `precision` vectors
 #' @param do_umi_correction Normalize each transcript P matrix so its `x` values
 #'   sum to 1 before running EM. This is mainly intended for UMI-based
-#'   single-cell data.
+#'   single-cell data. Ignored without short reads.
 #' @param umi_correction_timing When `do_umi_correction = TRUE` and positional
 #'   weights are used, normalize transcript probabilities either before applying
 #'   positional weights (`"pre"`) or after weighting (`"post"`, default).
 #' @param normalize Normalization method: "tpm" (default), "depth", or "none"
 #' @param max_iter Maximum EM iterations (default: 100)
 #' @param tolerance Convergence tolerance (default: 1e-4)
-#' @param prior_start Iteration to start using prior (default: 25)
+#' @param prior_start Iteration to start using prior (default: 50)
 #' @param convergence_start Iteration to start checking convergence (default: 25)
-#' @param compute_uncertainty Compute uncertainty estimates (default: FALSE)
+#' @param compute_uncertainty Compute uncertainty estimates when short reads are
+#'   available (default: FALSE)
+#' @param k Positive integer giving the number of iterations between prior
+#'   updates, starting at `prior_start`. The default is `1L`. Increasing this
+#'   interval reduces computation and can change estimates. Ignored without a fitted prior.
+#' @param prior_update_interval Descriptive alternative to `k`. Supply either
+#'   argument. The demo image uses `k`.
+#' @param backend Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").
+#' @param checkpoint Optional list of two functions scoped to this call.
+#'   `resume(stage, inputs)` returns `NULL` for a new fit or the unchanged
+#'   state captured by `save(stage, state)` after a completed iteration.
+#'   Stages are `"prequant"` and `"postquant"`. The caller manages storage
+#'   and must verify the same index, data, model settings and package version
+#'   before resuming. You may raise `max_iter`. Leave this argument `NULL`
+#'   to run without saving or restoring state.
 #' @param verbose Print progress messages (default: TRUE)
 #'
 #' @return An `mpaqt_quant_result` object with full quantification results
@@ -37,6 +52,9 @@
 #' - **Long-read data** for improved isoform disambiguation
 #' - **Prior information** for regularization
 #' - **UMI correction** to renormalize P matrices for single-cell data
+#'
+#' Without short reads, the long-read bias model uses a fitted intercept only.
+#' Positional weights, UMI correction, and uncertainty estimation are skipped.
 #'
 #' ## Prior Models
 #'
@@ -81,7 +99,7 @@
 #' }
 mpaqt_postquant <- function(
     index,
-    sr_counts,
+    sr_counts = NULL,
     lr_counts = NULL,
     prequant = NULL,
     prior_model = NULL,
@@ -93,8 +111,20 @@ mpaqt_postquant <- function(
     prior_start = 50L,
     convergence_start = 25L,
     compute_uncertainty = FALSE,
-    verbose = TRUE
+    verbose = TRUE,
+    k = 1L,
+    backend = "cpp",
+    prior_update_interval = NULL,
+    checkpoint = NULL
 ) {
+    backend <- .mpaqt_backend(backend)
+    .mpaqt_validate_checkpoint(checkpoint)
+    if (!is.null(prior_update_interval)) {
+        if (!missing(k)) stop("Supply only one of k and prior_update_interval.", call. = FALSE)
+        k <- prior_update_interval
+    }
+    k <- .mpaqt_k(k)
+
     # Validate inputs
     if (is.character(index)) {
         index <- mpaqt_read_index(index)
@@ -104,7 +134,10 @@ mpaqt_postquant <- function(
     if (is.character(sr_counts)) {
         sr_counts <- mpaqt_read_short_read_counts(sr_counts)
     }
-    validate_mpaqt_counts_sr(sr_counts)
+    has_sr <- !is.null(sr_counts)
+    if (has_sr) {
+        validate_mpaqt_counts_sr(sr_counts)
+    }
 
     if (!is.null(lr_counts)) {
         if (is.character(lr_counts)) {
@@ -113,7 +146,7 @@ mpaqt_postquant <- function(
         validate_mpaqt_counts_lr(lr_counts)
     }
 
-    if (!is.null(prequant)) {
+    if (has_sr && !is.null(prequant)) {
         validate_mpaqt_prequant(prequant)
     }
 
@@ -126,7 +159,7 @@ mpaqt_postquant <- function(
 
     # Determine features being used
     has_lr <- !is.null(lr_counts) && sum(lr_counts$counts) > 0
-    has_prequant <- !is.null(prequant)
+    has_prequant <- has_sr && !is.null(prequant)
     has_prior <- !is.null(prior_model)
 
     features <- character()
@@ -154,7 +187,7 @@ mpaqt_postquant <- function(
         identical(umi_correction_timing, "post")
 
     working_index <- index
-    if (do_umi_correction) {
+    if (has_sr && do_umi_correction) {
         if (post_weight_umi_correction) {
             if (verbose) {
                 cli::cli_alert_info(
@@ -184,7 +217,7 @@ mpaqt_postquant <- function(
     }
 
     # Extract count vectors
-    sr_vec <- sr_counts$counts
+    sr_vec <- if (has_sr) sr_counts$counts else NULL
     lr_vec <- if (has_lr) lr_counts$counts else NULL
 
     # Run EM algorithm
@@ -204,7 +237,10 @@ mpaqt_postquant <- function(
         covariate_matrix = covariate_matrix,
         prior_start = prior_start,
         convergence_start = convergence_start,
-        verbose = verbose
+        verbose = verbose,
+        k = k,
+        backend = backend,
+        checkpoint = checkpoint
     )
 
     # Normalize abundances
@@ -213,7 +249,7 @@ mpaqt_postquant <- function(
 
     # Compute uncertainty if requested
     uncertainty <- NULL
-    if (compute_uncertainty) {
+    if (has_sr && compute_uncertainty) {
         if (verbose) cli::cli_progress_step("Computing uncertainty estimates")
         uncertainty <- compute_abundance_uncertainty(
             index = working_index,
@@ -242,6 +278,8 @@ mpaqt_postquant <- function(
         uncertainty = uncertainty,
         parameters = list(
             max_iter = max_iter,
+            k = k,
+            backend = backend,
             tolerance = tolerance,
             prior_start = prior_start,
             convergence_start = convergence_start,
@@ -249,17 +287,22 @@ mpaqt_postquant <- function(
             do_umi_correction = do_umi_correction,
             umi_correction_timing = umi_correction_timing
         ),
-        sr_input = list(
+        sr_input = if (has_sr) list(
             n_reads = sum(sr_vec),
             n_ec = length(sr_vec),
             sample_id = sr_counts$sample_id
-        ),
+        ) else NULL,
         lr_input = if (has_lr) list(
             n_reads = sum(lr_vec),
             n_transcripts = sum(lr_vec > 0),
             sample_id = lr_counts$sample_id
         ) else NULL
     )
+
+    # Record the kernel used and the number of fitted-prior updates.
+    result$diagnostics$prior_refits <- em_result$prior_refits
+    result$diagnostics$estep_compiled <- isTRUE(em_result$estep_compiled)
+    result$diagnostics$estep_weighted <- isTRUE(em_result$estep_weighted)
 
     if (verbose) {
         cli::cli_progress_done()
@@ -560,10 +603,15 @@ combine_quant_results <- function(..., sample_names = NULL) {
             name <- sample_names[i]
         } else if (!is.null(result$sr_input$sample_id)) {
             name <- result$sr_input$sample_id
+        } else if (!is.null(result$lr_input$sample_id)) {
+            name <- result$lr_input$sample_id
         } else {
             name <- paste0("sample_", i)
         }
 
+        if (name %in% names(combined)) {
+            cli::cli_abort("Duplicate column name '{name}'. Provide distinct sample_names.")
+        }
         combined[[name]] <- result$tpm
     }
 

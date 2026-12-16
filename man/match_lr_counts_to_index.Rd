@@ -4,12 +4,14 @@
 \alias{match_lr_counts_to_index}
 \title{Match Long-Read Counts to Index Order}
 \usage{
-match_lr_counts_to_index(counts, index_transcripts)
+match_lr_counts_to_index(counts, index_transcripts, validate = FALSE)
 }
 \arguments{
 \item{counts}{Named numeric vector of counts}
 
 \item{index_transcripts}{Character vector of transcript IDs in index order}
+
+\item{validate}{Warn about unmatched input and index IDs after matching.}
 }
 \value{
 Named numeric vector in index order

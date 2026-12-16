@@ -41,3 +41,5 @@
 # Migration metadata
 ^MIGRATION\.md$
 ^migration-manifest\.json$
+^demo$
+^benchmarks$

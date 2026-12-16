@@ -21,11 +21,17 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::pkgdown
+          extra-packages: |
+            any::pkgdown
+            any::knitr
+            any::rmarkdown
           dependencies: '"hard"'
 
       - name: Build pkgdown site
         run: Rscript -e 'pkgdown::build_site(preview = FALSE)'
+
+      - name: Publish the MPAQT demo and its download
+        run: python3 .github/scripts/package_demo.py docs/demo
 
       - name: Normalize public website links
         run: python3 .github/scripts/normalize_site.py docs

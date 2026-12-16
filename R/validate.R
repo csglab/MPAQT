@@ -688,7 +688,7 @@ validate_transcript_ids <- function(transcript_ids, index_transcripts) {
             cli::cli_warn(c(
                 "{length(missing)} transcripts ({pct_missing}%) not found in index",
                 "i" = "First few: {.val {head(missing, 5)}}",
-                "i" = "These will be assigned zero counts"
+                "i" = "Unmatched input rows are omitted"
             ))
         }
     }

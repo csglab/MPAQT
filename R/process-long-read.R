@@ -22,7 +22,13 @@ utils::globalVariables(c(
 #' @param index An `mpaqt_index` object (must have transcriptome/GTF for FLNC pathway)
 #' @param flnc_fastq Path to FLNC (full-length non-chimeric) FASTQ file
 #' @param genome Path to genome FASTA or BSgenome object/name (for FLNC pathway)
-#' @param bambu_counts Path to pre-computed Bambu count table (CSV/TSV)
+#' @param bambu_counts Path to a CSV or TSV count table, for example from Bambu
+#'   or Oarfish. Use transcript IDs in the first column and numeric counts in
+#'   the second column. For a multi-sample table use `sample_id` to select a
+#'   count column by name. Exact IDs take precedence. For unmatched IDs MPAQT
+#'   ignores fields after `|` and a terminal numeric version, retaining `_PAR_Y`.
+#'   Ambiguous matches and duplicate assignments are errors. The output retains
+#'   the full index names and order, with zeros for absent transcripts.
 #' @param rds_file Path to pre-computed mpaqt_counts_lr RDS file
 #' @param output_file Path to save the final RDS file (default: `output_dir/mpaqt.long_read.rds`)
 #' @param keep_bam Keep minimap2 BAM alignment files (default: FALSE).
@@ -301,8 +307,11 @@ lr_pathway_bambu_counts <- function(bambu_counts, index, sample_id, verbose = TR
     # Get transcript IDs
     transcript_ids <- counts_dt[[transcript_col]]
 
-    # Validate against index
-    validate_transcript_ids(transcript_ids, index$transcripts)
+    if (ncol(counts_dt) < 2L) stop("Expected a transcript ID and a count column.")
+    if (ncol(counts_dt) > 2L && !is.null(sample_id) &&
+        !sample_id %in% names(counts_dt)[-1L]) {
+        stop("No count column named ", sample_id, call. = FALSE)
+    }
 
     # Determine count column
     if (ncol(counts_dt) == 2) {
@@ -326,12 +335,14 @@ lr_pathway_bambu_counts <- function(bambu_counts, index, sample_id, verbose = TR
         }
     }
 
+    if (!is.numeric(counts_vec) || any(!is.finite(counts_vec)) || any(counts_vec < 0))
+        stop("Long-read counts must be finite, nonnegative numbers.", call. = FALSE)
     names(counts_vec) <- transcript_ids
 
     # Match to index order
     if (verbose) cli::cli_progress_step("Matching to index transcripts")
 
-    counts_ordered <- match_lr_counts_to_index(counts_vec, index$transcripts)
+    counts_ordered <- match_lr_counts_to_index(counts_vec, index$transcripts, validate = TRUE)
 
     # Create counts object
     counts <- new_mpaqt_counts_lr(
@@ -579,18 +590,39 @@ get_genome_fasta <- function(genome, output_dir, verbose = TRUE) {
 #'
 #' @return Named numeric vector in index order
 #' @keywords internal
-match_lr_counts_to_index <- function(counts, index_transcripts) {
-    # Create output vector
-    ordered_counts <- rep(0, length(index_transcripts))
-    names(ordered_counts) <- index_transcripts
+#' @param validate Warn about unmatched input and index IDs after matching.
+match_lr_counts_to_index <- function(counts, index_transcripts, validate = FALSE) {
+    ids <- names(counts)
+    if (is.null(ids) || anyNA(ids) || any(!nzchar(trimws(ids))) || anyDuplicated(ids))
+        stop("Each input transcript must have a unique, non-empty ID.", call. = FALSE)
+    if (anyNA(index_transcripts) || anyDuplicated(index_transcripts))
+        stop("Index transcript IDs must be unique and non-missing.", call. = FALSE)
 
-    # Find matching transcripts
-    common <- intersect(names(counts), index_transcripts)
-
-    if (length(common) > 0) {
-        ordered_counts[common] <- counts[common]
+    pos <- match(ids, index_transcripts)
+    unresolved <- is.na(pos)
+    if (any(unresolved)) {
+        stable <- function(x) {
+            sub("\\.[0-9]+(?=_PAR_Y$|$)", "", sub("\\|.*", "", x), perl = TRUE)
+        }
+        targets <- stable(index_transcripts)
+        keys <- stable(ids[unresolved])
+        ambiguous <- intersect(keys, targets[duplicated(targets)])
+        if (length(ambiguous))
+            stop("Ambiguous transcript ID in index: ", ambiguous[1L], call. = FALSE)
+        pos[unresolved] <- match(keys, targets)
     }
-
+    keep <- !is.na(pos)
+    if (anyDuplicated(pos[keep]))
+        stop("Multiple input rows map to the same index transcript.", call. = FALSE)
+    if (length(ids) && !any(keep))
+        stop("No transcript IDs match the index.", call. = FALSE)
+    if (validate) {
+        resolved <- ids
+        resolved[keep] <- index_transcripts[pos[keep]]
+        validate_transcript_ids(resolved, index_transcripts)
+    }
+    ordered_counts <- stats::setNames(numeric(length(index_transcripts)), index_transcripts)
+    ordered_counts[pos[keep]] <- counts[keep]
     ordered_counts
 }
 

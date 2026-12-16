@@ -15,6 +15,7 @@ mpaqt_prepare_short_reads(
   keep_bus = FALSE,
   output_dir = tempdir(),
   threads = 1L,
+  paired = TRUE,
   verbose = TRUE
 )
 }
@@ -38,6 +39,10 @@ mpaqt_prepare_short_reads(
 \item{output_dir}{Output directory for results (default: tempdir())}
 
 \item{threads}{Number of threads for kallisto (default: 1)}
+
+\item{paired}{Count each read pair once, using the equivalence class shared by
+both mates (\verb{kallisto bus --paired}, default \code{TRUE}). Set \code{FALSE} to count
+each mate separately. This setting only affects new bulk FASTQ processing.}
 
 \item{verbose}{Print progress messages (default: TRUE)}
 }

@@ -6,7 +6,7 @@
 \usage{
 mpaqt_quant(
   index,
-  sr_counts,
+  sr_counts = NULL,
   lr_counts = NULL,
   positional_bias = NULL,
   n_bins = 50L,
@@ -19,19 +19,24 @@ mpaqt_quant(
   prior_start = 25L,
   convergence_start = 25L,
   compute_uncertainty = FALSE,
-  verbose = TRUE
+  verbose = TRUE,
+  k = 1L,
+  backend = "cpp",
+  prior_update_interval = NULL,
+  checkpoint = NULL
 )
 }
 \arguments{
 \item{index}{An \code{mpaqt_index} object or path to index RDS file}
 
-\item{sr_counts}{An \code{mpaqt_counts_sr} object or path to short-read counts}
+\item{sr_counts}{An \code{mpaqt_counts_sr} object or path to short-read counts
+(optional when long-read counts are provided)}
 
 \item{lr_counts}{An \code{mpaqt_counts_lr} object or path to long-read counts
 (optional)}
 
 \item{positional_bias}{Type of positional bias correction: NULL (none),
-"3p" (3' bias), or "5p" (5' bias). Default is NULL.}
+"3p" (3' bias), or "5p" (5' bias). Default is NULL. Ignored without short reads.}
 
 \item{n_bins}{Number of distance bins for bias correction (default: 50)}
 
@@ -40,7 +45,7 @@ mpaqt_quant(
 
 \item{do_umi_correction}{Normalize each transcript P matrix so its \code{x} values
 sum to 1 before post-quantification. This is mainly intended for UMI-based
-single-cell data.}
+single-cell data. Ignored without short reads.}
 
 \item{umi_correction_timing}{When \code{do_umi_correction = TRUE} and positional
 weights are used, normalize transcript probabilities either before applying
@@ -59,9 +64,27 @@ positional weights (\code{"pre"}) or after weighting (\code{"post"}, default).}
 \item{convergence_start}{Iteration to start checking convergence
 (default: 25)}
 
-\item{compute_uncertainty}{Compute uncertainty estimates (default: FALSE)}
+\item{compute_uncertainty}{Compute uncertainty estimates when short reads are
+available (default: FALSE)}
 
 \item{verbose}{Print progress messages (default: TRUE)}
+
+\item{k}{Positive integer giving the number of iterations between prior
+updates, starting at \code{prior_start}. The default is \code{1L}. Increasing this
+interval reduces computation and can change estimates. Ignored without a fitted prior.}
+
+\item{backend}{Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").}
+
+\item{prior_update_interval}{Descriptive alternative to \code{k}. Supply either
+argument. The demo image uses \code{k}.}
+
+\item{checkpoint}{Optional list of two functions scoped to this call.
+\code{resume(stage, inputs)} returns \code{NULL} for a new fit or the unchanged
+state captured by \code{save(stage, state)} after a completed iteration.
+Stages are \code{"prequant"} and \code{"postquant"}. The caller manages storage
+and must verify the same index, data, model settings and package version
+before resuming. You may raise \code{max_iter}. Leave this argument \code{NULL}
+to run without saving or restoring state.}
 }
 \value{
 An \code{mpaqt_quant_result} object containing:
@@ -71,7 +94,7 @@ An \code{mpaqt_quant_result} object containing:
 \item \code{log_likelihood}: Final log-likelihood
 \item \code{converged}: Whether algorithm converged
 \item \code{iterations}: Number of iterations run
-\item \code{fitted_values}: Expected EC counts
+\item \code{fitted_values}: Expected EC counts (empty without short reads)
 \item \code{prior_variance}: Prior variance (sigma^2)
 \item \code{positional_weights}: Positional bias weights (if used)
 \item \code{lr_coverage_probs}: Long-read coverage probabilities (if used)
@@ -80,7 +103,7 @@ An \code{mpaqt_quant_result} object containing:
 }
 \description{
 Main entry point for MPAQT transcript quantification. Estimates transcript
-abundances from short-read (required) and long-read (optional) RNA-seq data
+abundances from short-read, long-read, or joint RNA-seq data
 using an EM algorithm with optional positional bias correction and prior
 integration.
 }
@@ -90,7 +113,7 @@ The MPAQT algorithm solves the following optimization problem:
 
 Where:
 \itemize{
-\item \eqn{L_{SR}(\beta)}: Short-read Poisson likelihood
+\item \eqn{L_{SR}(\beta)}: Short-read Poisson likelihood (if available)
 \item \eqn{L_{LR}(\beta)}: Long-read Poisson likelihood (if available)
 \item \eqn{R(\beta)}: L2 regularization penalty on log scale
 }

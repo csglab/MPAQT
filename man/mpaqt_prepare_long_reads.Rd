@@ -28,7 +28,13 @@ mpaqt_prepare_long_reads(
 
 \item{genome}{Path to genome FASTA or BSgenome object/name (for FLNC pathway)}
 
-\item{bambu_counts}{Path to pre-computed Bambu count table (CSV/TSV)}
+\item{bambu_counts}{Path to a CSV or TSV count table, for example from Bambu
+or Oarfish. Use transcript IDs in the first column and numeric counts in
+the second column. For a multi-sample table use \code{sample_id} to select a
+count column by name. Exact IDs take precedence. For unmatched IDs MPAQT
+ignores fields after \code{|} and a terminal numeric version, retaining \verb{_PAR_Y}.
+Ambiguous matches and duplicate assignments are errors. The output retains
+the full index names and order, with zeros for absent transcripts.}
 
 \item{rds_file}{Path to pre-computed mpaqt_counts_lr RDS file}
 

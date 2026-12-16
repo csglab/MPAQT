@@ -6,7 +6,7 @@
 \usage{
 run_em_algorithm(
   index,
-  sr_counts,
+  sr_counts = NULL,
   lr_counts = NULL,
   positional_weights = NULL,
   bias_type = "3p",
@@ -19,13 +19,16 @@ run_em_algorithm(
   covariate_matrix = NULL,
   prior_start = 25L,
   convergence_start = 25L,
-  verbose = TRUE
+  verbose = TRUE,
+  k = 1L,
+  backend = "cpp",
+  checkpoint = NULL
 )
 }
 \arguments{
 \item{index}{An mpaqt_index object}
 
-\item{sr_counts}{Short-read EC counts (named numeric vector)}
+\item{sr_counts}{Short-read EC counts (named numeric vector, optional)}
 
 \item{lr_counts}{Long-read transcript counts (optional)}
 
@@ -42,20 +45,36 @@ probabilities after applying positional weights}
 
 \item{use_prior}{Whether to use prior predictions}
 
+\item{use_regularization}{Use regularization when updating transcript abundance.}
+
 \item{prior_predictions}{Prior mean for each transcript (optional)}
+
+\item{covariate_matrix}{Transcript-by-feature matrix for fitting the prior, or NULL.}
 
 \item{prior_start}{Iteration to start using prior}
 
 \item{convergence_start}{Iteration to start checking convergence}
 
 \item{verbose}{Print progress}
+
+\item{k}{Positive integer. Refit the prior every k iterations starting at prior_start. We recommend k = 1 for estimation accuracy. Larger values reduce refit time. Ignored without a fitted prior.}
+
+\item{backend}{Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").}
+
+\item{checkpoint}{Optional list of two functions scoped to this call.
+\code{resume(stage, inputs)} returns \code{NULL} for a new fit or the unchanged
+state captured by \code{save(stage, state)} after a completed iteration.
+Stages are \code{"prequant"} and \code{"postquant"}. The caller manages storage
+and must verify the same index, data, model settings and package version
+before resuming. You may raise \code{max_iter}. Leave this argument \code{NULL}
+to run without saving or restoring state.}
 }
 \value{
 List with quantification results
 }
 \description{
-Main EM algorithm that estimates transcript abundances from short-read
-and optionally long-read RNA-seq data. This is an internal function
+Main EM algorithm that estimates transcript abundances from short-read,
+long-read, or joint RNA-seq data. This is an internal function
 called by the main quantification API.
 }
 \keyword{internal}

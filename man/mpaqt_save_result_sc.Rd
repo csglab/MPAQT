@@ -17,5 +17,5 @@ mpaqt_save_result_sc(results, output_dir, prefix = "mpaqt")
 Invisibly returns the path to the combined CSV
 }
 \description{
-Save all cluster results and a combined TPM matrix.
+Save all cluster results and a combined TPM matrix with one column per cluster.
 }

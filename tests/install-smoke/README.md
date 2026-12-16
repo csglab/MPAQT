@@ -1,11 +1,16 @@
 # MPAQT installation smoke tests
 
-These scripts verify that MPAQT 2.4.0 can create a real index through each
-published installation path:
+Run these checks as each MPAQT 2.5.1 distribution becomes available. The
+checks verify the installed version, native registration and index creation
+through these installation paths.
 
-- corrected Conda package `r-mpaqt=2.4.0=r43_1`;
-- stable Apptainer image `library://csglab/mpaqt/mpaqt:2.4.0`;
+- Conda package `r-mpaqt=2.5.1` from csglab
+- stable Apptainer image `library://csglab/mpaqt/mpaqt:2.5.1`
 - GitHub installation with `pak::pak("csglab/MPAQT")`.
+
+The Apptainer check targets the published Sylabs image. The versioned demo
+SIF on Zenodo is a separate artifact. The compiled Conda build string can
+vary by platform. The test verifies the channel, version and native routines.
 
 The tests generate a four-transcript, two-gene FASTA/GTF reference. Each gene
 has two mostly shared isoform sequences with a small unique region, so the

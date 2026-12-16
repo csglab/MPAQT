@@ -23,6 +23,9 @@ conda create -n "$ENV_NAME" -y \
     -c defaults \
     r-base=4.3 \
     r-pak \
+    r-rcpp \
+    cxx-compiler \
+    make \
     r-data.table \
     r-matrix \
     r-lme4 \
@@ -43,7 +46,7 @@ conda run --no-capture-output -n "$ENV_NAME" \
 
 conda run --no-capture-output -n "$ENV_NAME" Rscript -e '
     description <- utils::packageDescription("mpaqt")
-    stopifnot(as.character(utils::packageVersion("mpaqt")) == "2.4.0")
+    stopifnot(as.character(utils::packageVersion("mpaqt")) == "2.5.1")
     stopifnot(identical(description[["RemoteUsername"]], "csglab"))
     stopifnot(identical(description[["RemoteRepo"]], "MPAQT"))
     stopifnot(nzchar(description[["RemoteSha"]]))

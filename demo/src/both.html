@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MPAQT demo • mpaqt</title>
+<meta name="description" content="An R tutorial for estimating transcript abundance in NeuroDiff and LongBench H146 with MPAQT 2.5.1.">
+<style>:root {
+  --ink:#25333e; --body:#2b343b; --muted:#576975; --line:#dfe5e9; --link:#12638f;
+  --teal:#116076; --code:#f6f8fa; --paper:#fff; --top:55px;
+  --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  color-scheme:light; scroll-padding-top:calc(var(--top) + 22px)
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);font:16px/1.59 var(--sans);color:var(--body);text-rendering:optimizeLegibility}
+a,button{color:var(--link)}
+a{text-decoration:underline;text-decoration-color:#a7c4d4;text-underline-offset:3px}
+a:hover{text-decoration-color:currentColor;color:#083f60}
+button,summary{cursor:pointer}
+button{font:inherit;border:none;background:transparent;padding:0;display:inline-flex;align-items:center;gap:7px;line-height:1.4}
+button:hover{color:#0a4c6a}
+a:focus-visible,button:focus-visible,summary:focus-visible,pre:focus-visible{outline:3px solid #56a4c9;outline-offset:3px}
+svg.icon{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:-.19em}
+.wrap{max-width:1180px;padding:0 22px;margin:0 auto}
+.skip{position:absolute;z-index:20;left:-400px;top:6px;padding:8px;background:#fff}
+.skip:focus{left:15px}
+header{position:sticky;z-index:10;top:0;background:#f8f9fa;border-bottom:1px solid #d9dfe3}
+.bar,.brand,.topnav,.repo,.bar a,.topnav summary{display:flex;align-items:center}
+.bar{height:var(--top);gap:23px}
+.bar a,.bar summary{color:#45525b;text-decoration:none}
+.bar .brand{gap:9px;font-size:21px;color:#313d44;font-weight:500;letter-spacing:-.35px}
+.version{background:#6d797f;color:#fff;border-radius:4px;font-size:12.5px;padding:1px 6px;font-weight:600;letter-spacing:0}
+.topnav{align-self:stretch;font-size:15px}
+.topnav>a,.topnav summary{padding:0 16px;height:100%}
+.topnav summary,.topnav>a:hover,.topnav .menu a:hover{background:#e9edf0;color:#273b49}
+.topnav details{height:100%;position:relative}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+.topnav summary:after{content:"";margin:4px 0 0 8px;border:4px solid transparent;border-top-color:#515f68}
+.topnav .menu{position:absolute;top:calc(100% + 1px);background:white;border:1px solid var(--line);box-shadow:0 6px 18px #223e521a;padding:5px 0;min-width:254px;border-radius:0 0 5px 5px}
+.menu a{padding:.5em .95em;font-size:14px}
+.menu a:first-child{color:#12638f}
+.bar .repo{margin-left:auto;gap:8px;font-size:15px}
+.repo svg{height:21px;width:21px}
+.mobile,.phonebar{display:none}
+.layout{display:grid;grid-template-columns:minmax(0, 1fr) 250px;gap:64px;align-items:start}
+article{min-width:0;padding:38px 0 34px}
+h1,h2,h3,h4{font-weight:400;line-height:1.24;color:#20303b;position:relative}
+h1{font-size:37px;font-weight:400;letter-spacing:-.88px;margin:0 0 20px;border-bottom:1px solid var(--line);padding:0 0 17px}
+h2{font-size:29px;letter-spacing:-.45px;margin:37px 0 14px}
+h3{font-size:22.5px;letter-spacing:-.24px;margin:30px 0 12px}
+h4{font-size:18px;font-weight:500;margin:22px 0 8px}
+p{margin:10px 0 14px}
+article>p.lead{font-size:17.2px;line-height:1.6;color:#354650;max-width:47em}
+li{margin:5px 0}
+ul,ol{margin:10px 0 16px;padding-left:1.5em}
+li::marker{color:#627988}
+strong{color:#233944;font-weight:600}
+.subtle{color:var(--muted);font-size:14.5px}
+.mono,code,pre{font-family:var(--mono)}
+p code,li code,summary code,dd code,.inlinecode{font-size:.87em;padding:2px 4px;border-radius:3px;color:#293e49;background:#f0f3f5;overflow-wrap:anywhere}
+pre{font-size:14px;line-height:1.57;overflow:auto;tab-size:2;margin:0;padding:15px 42px 15px 17px;color:#213a4c}
+pre code{font-size:inherit;line-height:inherit;white-space:pre}
+.block{background:var(--code);border:1px solid #e2e7eb;border-radius:5px;margin:14px 0 17px;position:relative;break-inside:avoid}
+.block .copy{position:absolute;right:7px;top:7px;padding:6px;color:#637885;background:#f6f8fa;border:1px solid transparent;border-radius:4px}
+.copy:hover,.copy:focus-visible{border-color:#b5c9d3;color:#116076;background:#fff}
+.copy.ok{color:#007154;background:#ebf6f1;border-color:#c3e4d7}
+.block.sh pre{font-size:15px;padding:14px 85px 14px 17px}
+.sh .copy{font-size:13px;top:9px;right:9px;padding:5px 8px;border-color:#d5dfe5;background:white}
+.fn{color:#115e99}.st{color:#166544}.num{color:#9e4221}.op{color:#556577}.cm{color:#576e79;font-style:italic}.kw{color:#75398d}
+section.group{border-top:1px solid var(--line);margin-top:37px}
+.group>h2{margin-top:27px}
+.anchor{display:inline-flex;padding:0 5px;opacity:0;position:absolute;left:-29px;top:.22em;color:#50839b}
+:is(h2,h3):hover .anchor,.anchor:focus-visible{opacity:1}
+h2:target,h3:target{color:#115c77}
+aside{position:sticky;top:calc(var(--top) + 37px);max-height:calc(100dvh - var(--top) - 51px);overflow-y:auto;scrollbar-width:thin;margin-top:41px}
+aside h2{font-size:19px;letter-spacing:0;margin:0 0 13px}
+.toc{border-left:1px solid #dce4e8;display:flex;flex-direction:column;line-height:1.36;font-size:14px}
+.toc a{padding:5.5px 4px 5.5px 15px;color:#456072;text-decoration:none;border-left:2px solid transparent;margin-left:-1px}
+.toc .sub{padding-left:27px;color:#546775;font-size:13.6px}
+.toc .parent{font-weight:600;color:#2f4350;padding-top:9px}
+.toc a:first-child{padding-top:4px}
+.toc a:hover,.toc a.active{color:#075c84;background:#f5f9fb;border-left-color:#87b3c8}
+.toc a.active{border-left-color:#1679a1;background:#f1f7fa}
+.sidetools{border-top:1px solid var(--line);margin-top:17px;padding-top:15px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;font-size:14px}
+.sidetools a{display:inline-flex;gap:7px;text-decoration:none;align-items:center}
+.sidetools a:hover,.script:hover,.plottools button:hover span{text-decoration:underline}
+.tool-line{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+.tool-line .script,.tool-line a{font-size:14px}
+.route{display:flex;align-items:stretch;border-bottom:1px solid #cbdbe2;margin-top:19px;gap:3px}
+.route button{padding:9px 15px 10px;font-weight:500;font-size:15px;color:#546773;position:relative;justify-content:center;border:1px solid transparent;border-bottom:none;margin:0 0 -1px;border-radius:5px 5px 0 0;min-height:43px}
+.route button[aria-pressed=true]{color:#0e5978;font-weight:600;background:#fff;border-color:#cbdbe2;border-top:2px solid #1a759b;padding-top:8px}
+.route button:hover:not([aria-pressed=true]){background:#f2f7f9}
+.routecopy{margin-top:15px}
+.zenodo{display:inline-flex;gap:7px;align-items:center;color:var(--link);font-size:15px;line-height:1.5;font-weight:500}
+.zenodo svg{width:15px;height:15px}
+#start{margin-top:27px}
+.detail{margin:10px 0;border:1px solid #dce4e9;border-radius:5px}
+.detail summary{display:flex;gap:9px;align-items:baseline;padding:10px 14px;font-size:15px;font-weight:500;color:#1c607f;line-height:1.5}
+.detail summary:before{content:"";width:7px;height:7px;flex-shrink:0;border:solid #47758b;border-width:0 1.5px 1.5px 0;display:inline-block;transform:rotate(-45deg);margin:0 4px 2px 0}
+.detail[open] summary:before{transform:rotate(45deg);margin-bottom:4px}
+.detail summary:hover,.detail[open] summary{background:#f7fafb}
+.detail .inset{padding:2px 15px;font-size:15px}
+.inset pre{font-size:13.4px}
+.files{list-style:none;padding:0}
+.files li{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;border-top:1px solid #e4ebee;padding:9px 0 4px;gap:10px}
+.files li code{background:transparent;padding:0;color:#1d475c}
+.files small{display:block;font-size:13px;color:var(--muted)}
+.files a{overflow-wrap:anywhere}.files a code{color:inherit}
+.note{border-left:3px solid #8ebacb;padding:4px 0 4px 15px;font-size:15px;color:#3e5563;margin:17px 0;line-height:1.55}
+.note p{margin:0}
+.section-number{color:#397189;margin-right:.11em}
+.section-label{font-size:14px;color:#597382;letter-spacing:.06em;text-transform:uppercase}
+.result{margin:14px 0 5px;break-inside:avoid}
+.result-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:17px 0 5px;border-bottom:1px solid #e0e8eb;padding:0 0 10px}
+.value{font-size:17px;display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 12px;font-variant-numeric:tabular-nums}
+.value .r{color:#145770;font-weight:600;font-size:18px}
+.value .r em{font-family:Georgia,serif;font-weight:normal}
+.value .cohort{font-size:14px;color:#556a76}
+.plottools{display:flex;gap:14px;align-items:center}
+.plottools button{font-size:13px;color:#537084;gap:4px}
+.plottools button:hover{color:#12638f}
+.plottools .icon{width:16px;height:16px}
+.plot{display:block;margin:auto;width:100%;max-width:743px;height:auto;background:white;overflow:visible}
+.plot [data-gene],.plot .bins use{cursor:crosshair}
+.plot [data-gene]:hover circle{fill:#128980;stroke:#103a4c;stroke-width:1.4px}
+.plot .bins use:hover{stroke:#1b3545;stroke-width:1.1;fill:#ffb341}
+.result figcaption{font-size:15px;color:#425b6b;margin:2px 0 13px;line-height:1.53}
+.case+.case{margin-top:35px;padding-top:1px;border-top:1px solid #e1e7eb}
+.case h3{margin-top:22px}
+.case p{margin-top:8px}
+.params li{margin:6px 0}
+.params code{white-space:nowrap}
+.footer{display:flex;align-items:center;justify-content:space-between;padding:21px 0;gap:10px;font-size:14px;color:#5c6d78;border-top:1px solid var(--line);margin-top:35px}
+.footer a{text-decoration:none}
+#hint{position:fixed;z-index:101;max-width:calc(100vw - 12px);padding:6px 10px;border:1px solid #284558;color:white;background:#1a3443f5;border-radius:4px;pointer-events:none;font:13px/1.45 var(--sans);box-shadow:0 2px 4px #0001}
+dialog{border-radius:8px;padding:0 13px 14px;border:1px solid #d7e3e8;width:min(1080px,96vw);max-height:94dvh;overscroll-behavior:contain;color:var(--ink)}
+dialog::backdrop{background:#162d3b9c}
+dialog .plot{width:auto;max-width:100%;max-height:calc(94dvh - 90px);min-width:575px}
+dialog .dlgbar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;font-size:16px;padding:13px 9px;border-bottom:1px solid var(--line)}
+.dlgbar button{padding:5px}
+.dlgcontent{overflow:auto;padding:9px 0}
+.sronly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:none}
+@media(max-width:1110px){.layout{gap:38px;grid-template-columns:minmax(0,1fr) 226px}.toc .sub{padding-left:20px} .anchor{left:-23px;padding:0 3px}.anchor .icon{width:15px}.wrap{padding:0 26px}h1{font-size:33px}}
+@media(max-width:920px){.layout{display:block}.wrap{max-width:823px}aside{display:none;margin:0;position:fixed;z-index:9;right:0;top:var(--top);width:min(350px,93vw);padding:18px 23px 26px;max-height:calc(100dvh - var(--top));background:white;border:1px solid var(--line);border-radius:0 0 0 8px;box-shadow:0 10px 22px #19354a22}aside.open{display:block}.bar .repo{margin-left:auto}.mobile{display:inline-flex;color:#274e62;font-size:15px}.toc .sub{font-size:14px}.toc a{padding-top:7px;padding-bottom:7px}article{padding-top:29px}.sidephone{display:block}}
+@media(max-width:660px){
+  :root{--top:50px}
+  .wrap{padding:0 17px}.bar{gap:17px}.bar .repo{margin-left:auto}.repo span,.topnav{display:none}.bar .brand{font-size:19px}
+  body{font-size:15.5px;line-height:1.55}.phonebar{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;font-size:14px}
+  article{padding-top:24px}article>p.lead{font-size:16px}
+  h1{font-size:29px;line-height:1.23;letter-spacing:-.65px;margin-bottom:15px;padding-bottom:15px}
+  h2{font-size:25px}h3{font-size:21px;line-height:1.32}h4{font-size:17px}
+  .anchor{display:none}pre,.inset pre{font-size:12.7px;padding:12px 37px 12px 12px}
+  .block.sh pre{font-size:13px;padding:12px 41px 12px 12px}
+  .sh .copy{padding:5px}.sh .copy span{display:none}
+  .route button{font-size:14px;padding-left:8px;padding-right:8px;gap:6px}
+  .route button:first-child{flex:1.6}.route button+button{flex:1}
+  .route .icon{width:15px;height:15px}
+  .detail .inset{padding:1px 10px}.detail summary{padding:10px;gap:6px}
+  .files li{display:block}.files li code{font-size:12px}
+  .plottools button span{display:none}.plottools .icon{width:18px;height:18px}.plottools button{padding:5px}.plottools{gap:5px}
+  .value{flex-direction:column;gap:0}.value .r{font-size:16px}.value .cohort{font-size:12px}
+  .plot{width:calc(100% + 14px);margin-left:-8px}
+  .result figcaption{font-size:14px}.result-head{padding-bottom:6px}
+  .footer{font-size:13px}.note{padding-left:11px}.section-number{margin:0}
+}
+@media(max-width:365px){.route svg.icon{display:none}.mobile span{display:none}.bar{gap:12px}.value .cohort{font-size:11px}}
+@media print{
+  @page{margin:15mm}body{font:10pt/1.4 var(--sans)}.layout{display:block}.wrap{padding:0;max-width:none}
+  header,aside,button,.anchor,.skip,.plottools,.route,.footer,.tool-line,.skip,.mobile,dialog,#hint{display:none!important}
+  article{padding:0}h1{font-size:24pt}h2{font-size:19pt}h3{font-size:15pt}pre,.inset pre{font-size:8.5pt;white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;padding:10px}pre code{white-space:pre-wrap}
+  h1,h2,h3,h4,.case p,.case .block,.result-head{break-after:avoid}figure{break-inside:avoid}svg.plot{max-width:155mm}
+  details:not([open]){display:none}a{text-decoration:none;color:inherit}.block{border-color:#ccd7dd}.group{break-before:page}
+}
+@media screen and (max-width:720px){
+  .block.rcode pre,.block.sh pre{overflow-wrap:anywhere;white-space:pre-wrap;word-break:normal}
+  .block pre code{white-space:pre-wrap;overflow-wrap:anywhere}
+  .block.rcode pre{padding-right:39px}
+  h1,h2,h3{text-wrap:balance}
+}
+@media screen and (max-width:560px){
+  figure .plot > text[font-size="18"]{font-size:21px}
+  figure .plot g[font-size="15.5"] text{font-size:20px}
+  figure .plot [data-gene] text{font-size:17px}
+  figure .plot text[font-size="14"],figure .plot text[font-size="15"]{font-size:17px}
+  .bar .brand{letter-spacing:-.1px}
+}
+@media screen and (max-width:350px){
+   .route button{font-size:13px;padding-left:5px;padding-right:5px}
+}
+#article .topic{color:#3e5967;margin-top:10px}
+article .lead{line-height:1.55}
+article h3{scroll-margin-top:3px}
+article h3:has(+ .topic){margin-bottom:10px}
+.case div.rcode pre{line-height:1.47}
+.case .result-head{margin-top:14px}
+figure.result figcaption em{font-weight:500}
+article p.note{padding:7px 8px 7px 15px}
+.how{color:#284353}
+.sidetools{padding-bottom:4px}
+@media(min-width:921px) and (max-height:840px){
+  aside{top:calc(var(--top) + 21px);max-height:calc(100dvh - var(--top) - 30px)}
+  .toc a,.toc .parent{padding-top:4px;padding-bottom:4px}
+  .sidetools{margin-top:12px;padding-top:10px}
+}
+@media(min-width:921px) and (max-height:700px){
+  .toc a,.toc .parent{padding-top:3px;padding-bottom:3px;font-size:13px}
+  .sidetools{gap:6px}
+}
+@media(max-width:740px){.block pre code{white-space:pre-wrap;overflow-wrap:anywhere}}
+
+.datasets{margin:6px 0 22px;padding-left:1.35em}
+.datasets li{margin:7px 0;padding-left:3px}
+.datasets strong{color:#20303b;font-weight:600}
+.detail.comparison{margin:24px 0 23px;scroll-margin-top:15px}
+.comparison>summary{align-items:center;gap:12px;font-size:18px;font-weight:500;color:var(--ink);padding:13px 15px}
+.comparison .inset{font-size:16px}
+.comparison .inset p:last-child{margin-bottom:17px}
+.comparison [data-cmd]{font-size:15px;font-weight:600;color:var(--teal);margin-bottom:5px}
+[data-scoring]{display:none}
+#bulk-events[open]~[data-scoring="bulk-events"],#sc-score[open]~[data-scoring="sc-score"]{display:block}
+[data-scoring] .scoretitle{color:var(--teal);font-size:14px;font-weight:500;margin:0 0 5px}
+.result-head .how{font-size:13px;color:#46687b;text-decoration:none}
+.result-head .how:hover{text-decoration:underline}
+@media(max-width:600px){
+ .comparison>summary{font-size:16px;gap:8px;align-items:baseline;padding:11px 10px}
+ .comparison .inset{font-size:15px}
+ .result-head .how{font-size:12px}
+}
+
+
+.demo-actions{margin:15px 0}
+a.kit-link{display:inline-flex;align-items:center;gap:9px;color:#fff;background:#126181;border:1px solid #0d5470;border-radius:5px;padding:10px 15px;font-size:15px;font-weight:600;line-height:1.4;text-decoration:none}
+a.kit-link:hover,a.kit-link:focus{background:#0b4860;color:#fff;text-decoration:underline}
+.run-plan{border-left:3px solid #4286a0;padding:11px 16px;background:#f2f8fb;color:#203b49;margin:14px 0 17px;font-size:15px}
+.run-plan p:last-child{margin-bottom:0}
+</style></head>
+<body id="top">
+<a href="#article" class="skip">Skip to the demo</a>
+<header><div class="bar wrap">
+<a class="brand" href="#top" aria-label="mpaqt 2.5.1, back to the top">mpaqt <span class="version">2.5.1</span></a>
+<nav class="topnav" aria-label="Package">
+<a href="https://csglab.github.io/MPAQT/reference/index.html">Reference</a>
+<details><summary>Articles</summary><div class="menu">
+<a href="#top" aria-current="page">MPAQT demo</a>
+<a href="https://csglab.github.io/MPAQT/articles/bulk-workflow.html">Bulk RNA-seq workflow</a>
+<a href="https://csglab.github.io/MPAQT/articles/single-cell-workflow.html">Single-cell RNA-seq workflow</a>
+</div></details>
+</nav>
+<a class="repo" aria-label="MPAQT on GitHub" href="https://github.com/csglab/MPAQT"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.17c-3.24.7-3.92-1.38-3.92-1.38-.53-1.35-1.29-1.71-1.29-1.71-1.06-.73.08-.72.08-.72 1.17.08 1.79 1.19 1.79 1.19 1.04 1.78 2.73 1.26 3.4.97.1-.75.4-1.26.74-1.55-2.59-.3-5.3-1.29-5.3-5.74 0-1.27.45-2.3 1.19-3.12-.12-.3-.51-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11 11 0 0 1 5.84 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.6.24 2.78.12 3.08.74.82 1.19 1.85 1.19 3.12 0 4.46-2.72 5.44-5.31 5.74.42.36.79 1.07.79 2.16v3.21c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg><span>GitHub</span></a>
+<button id="outline" class="mobile" aria-controls="contents" aria-expanded="false" aria-label="On this page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg><span>On this page</span></button></div></header>
+<div class="wrap layout"><article id="article">
+<h1>MPAQT demo</h1>
+@@NOTICE@@<p>Estimate transcript abundance with MPAQT in two datasets. Start with bulk RNA-seq, then apply the same workflow to single-cell counts.</p><ul class="datasets"><li><strong>Bulk RNA-seq (NeuroDiff).</strong> Estimate how exon inclusion changes as human embryonic stem cells differentiate into neurons.</li><li><strong>Single-cell RNA-seq (LongBench H146).</strong> Estimate transcript abundance for the H146 lung cancer cell line using counts pooled across 424 cells. Try five configurations combining short reads, long reads, 3′ bias correction and a machine learning (ML) prior.</li></ul><h2 id="start">Run the demo<a href="#start" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h2><div class="demo-actions"><a class="kit-link" href="https://csglab.github.io/MPAQT/demo/mpaqt-demo.zip" download="mpaqt-demo.zip"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download mpaqt-demo.zip</a></div><p>Extract the ZIP and open <code>mpaqt-demo/</code> on Linux x86-64 with Python 3.9 or later. The demo was tested with Apptainer 1.3.5. The image includes R 4.4.0, MPAQT 2.5.1, kallisto 0.51.1 and bustools 0.45.1.</p><div class="run-plan"><p><strong>Plan your run.</strong> Both workflows together download 44.5 GB of public data and 1.35 GB of prepared files. Combining the two 10x lanes writes another 8 GB. Reserve at least 55 GB for these files alone, plus space for counts, temporary files and outputs. Full mode also builds the indices.</p><p>The example uses 16 CPU threads. The test jobs requested 192 GB of RAM each. That allocation includes headroom and is not a measured minimum. Run one fit at a time to limit memory use.</p></div><a class="zenodo" href="https://zenodo.org/records/25219483" target="_blank" rel="noopener noreferrer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg>View demo files on Zenodo</a><div class="route" role="group" aria-label="Choose how to prepare the demo">
+<button type="button" data-choose="precomputed" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8.5" ry="3.4"></ellipse><path d="M3.5 5.5v13c0 1.9 3.8 3.4 8.5 3.4s8.5-1.5 8.5-3.4v-13m-17 6.5c0 1.9 3.8 3.4 8.5 3.4s8.5-1.5 8.5-3.4"></path></svg>Use precomputed objects</button>
+<button type="button" data-choose="full" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m6 9 3 3-3 3m6 0h5"></path></svg>Full mode</button></div><div data-route="precomputed"><p>To save compute time, use the two indices and pooled 3′ bias profile already computed for this demo. The launcher downloads them from Zenodo along with the combined GTEx+UTR prior. It counts short reads at full depth and runs both analyses.</p><ul class="files"><li><div><a href="https://zenodo.org/records/25219483/files/mpaqt-2.5.1.sif?download=1" aria-label="Download mpaqt-2.5.1.sif from Zenodo"><code>mpaqt-2.5.1.sif</code></a><small>Software image</small></div></li><li><div><a href="https://zenodo.org/records/25219483/files/neurodiff_index_gencode-v38_75bp.rds?download=1" aria-label="Download neurodiff_index_gencode-v38_75bp.rds from Zenodo"><code>neurodiff_index_gencode-v38_75bp.rds</code></a><small>NeuroDiff index, 75 bp</small></div></li><li><div><a href="https://zenodo.org/records/25219483/files/h146_index_gencode-v44_90bp.rds?download=1" aria-label="Download h146_index_gencode-v44_90bp.rds from Zenodo"><code>h146_index_gencode-v44_90bp.rds</code></a><small>LongBench index, 90 bp</small></div></li><li><div><a href="https://zenodo.org/records/25219483/files/h146_prequant_3p-bias.rds?download=1" aria-label="Download h146_prequant_3p-bias.rds from Zenodo"><code>h146_prequant_3p-bias.rds</code></a><small>Pooled 3′ bias profile</small></div></li><li><div><a href="https://zenodo.org/records/25219483/files/combined_gtex_utr.rds?download=1" aria-label="Download combined_gtex_utr.rds from Zenodo"><code>combined_gtex_utr.rds</code></a><small>GTEx+UTR prior features</small></div></li></ul><p>The first command downloads and verifies the listed files. Skip it if the files are already in <code>objects/</code>.</p><div class="block sh"><pre tabindex="0" aria-label="Shell command"><code><span class="fn">bash</span> run_demo.sh --download --record 25219483
+<span class="fn">bash</span> run_demo.sh</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg><span>Copy</span></button></div><p>To run just one workflow, choose one of these commands.</p><div class="block sh"><pre tabindex="0" aria-label="Shell command"><code><span class="fn">bash</span> run_demo.sh --demo neurodiff
+<span class="fn">bash</span> run_demo.sh --demo h146</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg><span>Copy</span></button></div><p>Open <code>results/benchmarks.html</code> to view the results. To work interactively, prepare the inputs and start R inside the image.</p><div class="block sh"><pre tabindex="0" aria-label="Shell command"><code><span class="fn">bash</span> run_demo.sh --prepare
+<span class="fn">bash</span> run_demo.sh --r</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg><span>Copy</span></button></div></div><div data-route="full" hidden><p>Build the required index files from GENCODE. Estimate the 3′ bias profile from the pooled short reads. The demo uses the full short-read libraries. Download these files to <code>objects/</code>.</p><ul class="files"><li><div><a href="https://zenodo.org/records/25219483/files/mpaqt-2.5.1.sif?download=1" aria-label="Download mpaqt-2.5.1.sif from Zenodo"><code>mpaqt-2.5.1.sif</code></a><small>Software image</small></div></li><li><div><a href="https://zenodo.org/records/25219483/files/combined_gtex_utr.rds?download=1" aria-label="Download combined_gtex_utr.rds from Zenodo"><code>combined_gtex_utr.rds</code></a><small>GTEx+UTR prior features</small></div></li></ul><p>The first command downloads and verifies the listed files. Skip it if the files are already in <code>objects/</code>.</p><div class="block sh"><pre tabindex="0" aria-label="Shell command"><code><span class="fn">bash</span> run_demo.sh --full --download --record 25219483
+<span class="fn">bash</span> run_demo.sh --full</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg><span>Copy</span></button></div><p>To run just one workflow, choose one of these commands.</p><div class="block sh"><pre tabindex="0" aria-label="Shell command"><code><span class="fn">bash</span> run_demo.sh --demo neurodiff --full
+<span class="fn">bash</span> run_demo.sh --demo h146 --full</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg><span>Copy</span></button></div><p>Open <code>results/benchmarks.html</code> to view the results. To work interactively, prepare the inputs and start R inside the image.</p><div class="block sh"><pre tabindex="0" aria-label="Shell command"><code><span class="fn">bash</span> run_demo.sh --full --prepare
+<span class="fn">bash</span> run_demo.sh --full --r</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg><span>Copy</span></button></div></div><h3>Set up the R session</h3><div class="block rcode"><pre tabindex="0" aria-label="Set up the R session" data-r="Set up the R session"><code><span class="fn">library</span>(mpaqt)
+<span class="fn">stopifnot</span>(<span class="fn">packageVersion</span>(<span class="st">"mpaqt"</span>) <span class="op">&gt;=</span> <span class="st">"2.5.1"</span>)
+<span class="fn">source</span>(<span class="st">"src/long_counts.R"</span>)
+threads <span class="op">&lt;-</span> <span class="num">16L</span>
+<span class="fn">dir.create</span>(<span class="st">"objects"</span>, showWarnings <span class="op">=</span> <span class="kw">FALSE</span>)
+<span class="fn">dir.create</span>(<span class="st">"results"</span>, showWarnings <span class="op">=</span> <span class="kw">FALSE</span>)
+
+tx_id <span class="op">&lt;-</span> <span class="kw">function</span>(x) {
+  x <span class="op">&lt;-</span> <span class="fn">sub</span>(<span class="st">"[|].*"</span>, <span class="st">""</span>, x)
+  <span class="fn">sub</span>(<span class="st">"[.][0-9]+(?=_PAR_Y$|$)"</span>, <span class="st">""</span>, x, perl <span class="op">=</span> <span class="kw">TRUE</span>)
+}</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><h2 id="bulk">Step-by-step bulk RNA-seq workflow<a href="#bulk" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h2><p>NeuroDiff pairs short- and long-read RNA-seq from human embryonic stem cells at day 0 and neurons at day 61, with two replicates per time point. Quantify each sample first with short reads alone, then with both read types. For nine cassette exons, compare the estimated changes in inclusion with independent RT-qPCR measurements.</p><h3 id="bulk-index">1. Build MPAQT index<a href="#bulk-index" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h3><p>Build the MPAQT index from the GENCODE v38 transcriptome FASTA and matching GTF annotation. Set <code>read_length = 75L</code> to match the 75 bp paired-end reads.</p><div data-route="precomputed"><details data-example class="detail"><summary>Build the NeuroDiff index</summary><div class="inset"><div class="block rcode"><pre tabindex="0" aria-label="Build the NeuroDiff index" data-example-r="Build the NeuroDiff index"><code><span class="fn">dir.create</span>(<span class="st">"work/rebuilt"</span>, recursive <span class="op">=</span> <span class="kw">TRUE</span>, showWarnings <span class="op">=</span> <span class="kw">FALSE</span>)
+bulk_index <span class="op">&lt;-</span> <span class="fn">mpaqt_index</span>(
+  annotation <span class="op">=</span> <span class="st">"data/reference/gencode.v38.annotation.gtf"</span>,
+  transcriptome <span class="op">=</span> <span class="st">"data/reference/gencode.v38.transcripts.fa"</span>,
+  read_length <span class="op">=</span> <span class="num">75L</span>, stride <span class="op">=</span> <span class="num">1L</span>, threads <span class="op">=</span> threads,
+  output_file <span class="op">=</span> <span class="st">"work/rebuilt/neurodiff_index_gencode-v38_75bp.rds"</span>
+)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div></details></div><div data-route="full" hidden><div class="block rcode"><pre tabindex="0" aria-label="Build the NeuroDiff index" data-r="Build the NeuroDiff index"><code><span class="fn">dir.create</span>(<span class="st">"work/rebuilt"</span>, recursive <span class="op">=</span> <span class="kw">TRUE</span>, showWarnings <span class="op">=</span> <span class="kw">FALSE</span>)
+bulk_index <span class="op">&lt;-</span> <span class="fn">mpaqt_index</span>(
+  annotation <span class="op">=</span> <span class="st">"data/reference/gencode.v38.annotation.gtf"</span>,
+  transcriptome <span class="op">=</span> <span class="st">"data/reference/gencode.v38.transcripts.fa"</span>,
+  read_length <span class="op">=</span> <span class="num">75L</span>, stride <span class="op">=</span> <span class="num">1L</span>, threads <span class="op">=</span> threads,
+  output_file <span class="op">=</span> <span class="st">"work/rebuilt/neurodiff_index_gencode-v38_75bp.rds"</span>
+)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><div data-route="precomputed"><div class="block rcode"><pre tabindex="0" aria-label="Load the prepared object" data-r="Load the prepared object"><code>bulk_index <span class="op">&lt;-</span> <span class="fn">mpaqt_read_index</span>(
+  <span class="st">"objects/neurodiff_index_gencode-v38_75bp.rds"</span>
+)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><div data-route="full" hidden></div><h3 id="bulk-counts">2. Count paired short reads<a href="#bulk-counts" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h3><p>Run <code>mpaqt_prepare_short_reads()</code> for each pair of FASTQ files.</p><div class="block rcode"><pre tabindex="0" aria-label="Prepare short-read counts by sample" data-r="Prepare short-read counts by sample"><code>runs <span class="op">&lt;-</span> <span class="fn">c</span>(day0_rep1  <span class="op">=</span> <span class="st">"SRR29713586"</span>, day0_rep2  <span class="op">=</span> <span class="st">"SRR29713585"</span>,
+          day61_rep1 <span class="op">=</span> <span class="st">"SRR29713582"</span>, day61_rep2 <span class="op">=</span> <span class="st">"SRR29713581"</span>)
+samples <span class="op">&lt;-</span> <span class="fn">names</span>(runs)
+nd <span class="op">&lt;-</span> <span class="st">"data/neurodiff"</span>
+
+short <span class="op">&lt;-</span> <span class="fn">lapply</span>(runs, <span class="kw">function</span>(id) {
+  <span class="fn">mpaqt_prepare_short_reads</span>(
+    index <span class="op">=</span> bulk_index, paired <span class="op">=</span> <span class="kw">TRUE</span>, threads <span class="op">=</span> threads,
+    fastq_1 <span class="op">=</span> <span class="fn">file.path</span>(nd, <span class="fn">paste0</span>(id, <span class="st">"_1.fastq.gz"</span>)),
+    fastq_2 <span class="op">=</span> <span class="fn">file.path</span>(nd, <span class="fn">paste0</span>(id, <span class="st">"_2.fastq.gz"</span>)),
+    output_dir <span class="op">=</span> <span class="fn">file.path</span>(<span class="st">"results"</span>, <span class="st">"counts"</span>, id)
+  )
+})</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><details class="detail comparison" id="bulk-events"><summary><span>Optional comparison with RT-qPCR</span></summary><div class="inset"><p>To calculate Pearson <em>r</em>, run this step once and use the comparison code after each fit.</p><p>For each exon, sum the TPMs of transcripts that include it and those that exclude it separately. Calculate log₂(inclusion / exclusion) for each replicate. Subtract the day 0 mean from the day 61 mean and compare the nine changes with RT-qPCR (−ΔΔCt).</p><div class="block rcode"><pre tabindex="0" aria-label="Inspect the ITGB1 transcript assignments" data-r="Inspect the ITGB1 transcript assignments"><code>events <span class="op">&lt;-</span> <span class="fn">read.delim</span>(<span class="fn">file.path</span>(nd, <span class="st">"event-isoforms.tsv"</span>))
+assay <span class="op">&lt;-</span> <span class="fn">read.delim</span>(<span class="fn">file.path</span>(nd, <span class="st">"qpcr.tsv"</span>))
+events[events<span class="op">$</span>gene <span class="op">==</span> <span class="st">"ITGB1"</span>, <span class="fn">c</span>(<span class="st">"state"</span>, <span class="st">"transcript_id"</span>)]</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><p data-cmd="">Define <code>exon_changes()</code> for the RT-qPCR comparison</p><div class="block rcode"><pre tabindex="0" aria-label="Calculate the nine changes in exon inclusion" data-r="Calculate the nine changes in exon inclusion"><code>exon_changes <span class="op">&lt;-</span> <span class="kw">function</span>(fits) {
+  odds <span class="op">&lt;-</span> <span class="fn">vapply</span>(fits[samples], <span class="kw">function</span>(fit) {
+    x <span class="op">&lt;-</span> <span class="fn">tpm</span>(fit)
+    <span class="fn">names</span>(x) <span class="op">&lt;-</span> <span class="fn">tx_id</span>(<span class="fn">names</span>(x))
+    <span class="fn">stopifnot</span>(<span class="op">!</span><span class="fn">anyDuplicated</span>(<span class="fn">names</span>(x)))
+    amount <span class="op">&lt;-</span> x[<span class="fn">tx_id</span>(events<span class="op">$</span>transcript_id)]
+    <span class="fn">stopifnot</span>(<span class="fn">all</span>(<span class="fn">is.finite</span>(amount)))
+    sums <span class="op">&lt;-</span> <span class="fn">tapply</span>(amount, <span class="fn">list</span>(events<span class="op">$</span>event, events<span class="op">$</span>state), sum)
+    inc <span class="op">&lt;-</span> sums[assay<span class="op">$</span>event, <span class="st">"include"</span>]
+    exc <span class="op">&lt;-</span> sums[assay<span class="op">$</span>event, <span class="st">"exclude"</span>]
+    <span class="fn">stopifnot</span>(<span class="fn">all</span>(inc <span class="op">&gt;</span> <span class="num">0</span>), <span class="fn">all</span>(exc <span class="op">&gt;</span> <span class="num">0</span>))
+    <span class="fn">log2</span>(inc <span class="op">/</span> exc)
+  }, <span class="fn">numeric</span>(<span class="fn">nrow</span>(assay)))
+
+  delta <span class="op">&lt;-</span> <span class="fn">rowMeans</span>(odds[, <span class="fn">c</span>(<span class="st">"day61_rep1"</span>, <span class="st">"day61_rep2"</span>)]) <span class="op">-</span>
+           <span class="fn">rowMeans</span>(odds[, <span class="fn">c</span>(<span class="st">"day0_rep1"</span>, <span class="st">"day0_rep2"</span>)])
+  <span class="fn">data.frame</span>(event <span class="op">=</span> assay<span class="op">$</span>event, gene <span class="op">=</span> assay<span class="op">$</span>symbol,
+             delta <span class="op">=</span> delta, qpcr <span class="op">=</span> assay<span class="op">$</span>observed_minus_ddCt)
+}</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div></details><h3 id="bulk-sr">3. Quantify with short reads<a href="#bulk-sr" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h3><p>Run <code>mpaqt_quant()</code> once per sample. Pass its short-read counts to <code>sr_counts</code> and set <code>lr_counts = NULL</code> to fit the short-read model. Use <code>normalize = "tpm"</code> for transcript TPMs. <code>max_iter = 500L</code> caps the iterations, and <code>tolerance = 1e-4</code> sets the stopping threshold for improvement in log-likelihood.</p><div class="block rcode"><pre tabindex="0" aria-label="Fit each sample with short reads" data-r="Fit each sample with short reads"><code><span class="fn">message</span>(<span class="st">"Fitting NeuroDiff short reads"</span>)
+bulk_sr <span class="op">&lt;-</span> <span class="fn">lapply</span>(short, <span class="kw">function</span>(s) {
+  <span class="fn">mpaqt_quant</span>(
+    index <span class="op">=</span> bulk_index, sr_counts <span class="op">=</span> s, lr_counts <span class="op">=</span> <span class="kw">NULL</span>,
+    normalize <span class="op">=</span> <span class="st">"tpm"</span>, max_iter <span class="op">=</span> <span class="num">500L</span>, tolerance <span class="op">=</span> <span class="num">1e-4</span>,
+    verbose <span class="op">=</span> <span class="kw">FALSE</span>
+  )
+})
+<span class="fn">head</span>(<span class="fn">tpm</span>(bulk_sr[[<span class="st">"day0_rep1"</span>]]))</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><div data-scoring="bulk-events"><p class="scoretitle">Compare this fit with RT-qPCR</p><div class="block rcode"><pre tabindex="0" aria-label="Compare this fit with RT-qPCR" data-r="Compare this fit with RT-qPCR"><code>sr_events <span class="op">&lt;-</span> <span class="fn">exon_changes</span>(bulk_sr)
+<span class="fn">subset</span>(sr_events, gene <span class="op">==</span> <span class="st">"ITGB1"</span>)
+<span class="fn">with</span>(sr_events, <span class="fn">cor</span>(delta, qpcr, method <span class="op">=</span> <span class="st">"pearson"</span>))</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><figure class="result" data-file="NeuroDiff-SR" data-label="NeuroDiff, short reads">
+<div class="result-head"><div><a class="how" href="#bulk-events">How <em>r</em> is calculated</a></div>
+<div class="plottools"><button class="enlarge" aria-label="Enlarge plot for NeuroDiff, short reads" title="Enlarge plot"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m10-6v6h-6"></path></svg><span>Enlarge</span></button>
+<button class="vector" aria-label="Save plot for NeuroDiff, short reads as SVG" title="Download SVG"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg><span>SVG</span></button></div></div>
+@@FIG_SR@@
+</figure><h3 id="bulk-joint">4. Add matched long reads<a href="#bulk-joint" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h3><p>Allow about 5–6 minutes per sample for the joint fit. The four samples run in sequence.</p><p>Use the full-length counts from <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE271527">GSE271527</a>.</p><div class="block rcode"><pre tabindex="0" aria-label="Fit the same samples with short and long reads" data-r="Fit the same samples with short and long reads"><code>long <span class="op">&lt;-</span> <span class="fn">lapply</span>(samples, <span class="kw">function</span>(id) {
+  <span class="fn">read_long_counts</span>(<span class="fn">file.path</span>(nd, id, <span class="st">"geo.counts.tsv"</span>), bulk_index, id)
+})
+<span class="fn">names</span>(long) <span class="op">&lt;-</span> samples
+
+<span class="fn">message</span>(<span class="st">"Fitting NeuroDiff short and long reads"</span>)
+bulk_joint <span class="op">&lt;-</span> <span class="fn">Map</span>(<span class="kw">function</span>(s, long_counts) {
+  <span class="fn">mpaqt_quant</span>(
+    index <span class="op">=</span> bulk_index, sr_counts <span class="op">=</span> s, lr_counts <span class="op">=</span> long_counts,
+    normalize <span class="op">=</span> <span class="st">"tpm"</span>, max_iter <span class="op">=</span> <span class="num">500L</span>, tolerance <span class="op">=</span> <span class="num">1e-4</span>,
+    verbose <span class="op">=</span> <span class="kw">FALSE</span>
+  )
+}, short[samples], long[samples])</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><div data-scoring="bulk-events"><p class="scoretitle">Compare this fit with RT-qPCR</p><div class="block rcode"><pre tabindex="0" aria-label="Compare this fit with RT-qPCR" data-r="Compare this fit with RT-qPCR"><code>joint_events <span class="op">&lt;-</span> <span class="fn">exon_changes</span>(bulk_joint)
+<span class="fn">subset</span>(joint_events, gene <span class="op">==</span> <span class="st">"ITGB1"</span>)
+<span class="fn">with</span>(joint_events, <span class="fn">cor</span>(delta, qpcr, method <span class="op">=</span> <span class="st">"pearson"</span>))</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><figure class="result" data-file="NeuroDiff-SR_LR" data-label="NeuroDiff, short and long reads">
+<div class="result-head"><div><a class="how" href="#bulk-events">How <em>r</em> is calculated</a></div>
+<div class="plottools"><button class="enlarge" aria-label="Enlarge plot for NeuroDiff, short and long reads" title="Enlarge plot"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m10-6v6h-6"></path></svg><span>Enlarge</span></button>
+<button class="vector" aria-label="Save plot for NeuroDiff, short and long reads as SVG" title="Download SVG"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg><span>SVG</span></button></div></div>
+@@FIG_SR_LR@@
+</figure><h3 id="bulk-save">5. Save the results<a href="#bulk-save" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h3><div data-scoring="bulk-events"><p class="scoretitle">Save the RT-qPCR comparison</p><div class="block rcode"><pre tabindex="0" aria-label="Save the RT-qPCR comparison" data-r="Save the RT-qPCR comparison"><code>changes <span class="op">&lt;-</span> <span class="fn">merge</span>(
+  sr_events, joint_events[<span class="fn">c</span>(<span class="st">"event"</span>, <span class="st">"delta"</span>)],
+  by <span class="op">=</span> <span class="st">"event"</span>, suffixes <span class="op">=</span> <span class="fn">c</span>(<span class="st">"_sr"</span>, <span class="st">"_joint"</span>)
+)
+<span class="fn">write.csv</span>(changes, <span class="st">"results/NeuroDiff_events.csv"</span>, row.names <span class="op">=</span> <span class="kw">FALSE</span>)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><div class="block rcode"><pre tabindex="0" aria-label="Save both fits for each sample" data-r="Save both fits for each sample"><code><span class="kw">for</span> (id <span class="kw">in</span> samples) {
+  folder <span class="op">&lt;-</span> <span class="fn">file.path</span>(<span class="st">"results"</span>, id)
+  <span class="fn">mpaqt_save_result</span>(bulk_sr[[id]], folder, prefix <span class="op">=</span> <span class="st">"SR"</span>)
+  <span class="fn">mpaqt_save_result</span>(bulk_joint[[id]], folder, prefix <span class="op">=</span> <span class="st">"SR_LR"</span>)
+}</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><p>Next, use MPAQT on a pooled single-cell library and compare H146 transcript estimates with the matched bulk sample.</p><h2 id="single">Single-cell RNA-seq workflow<a href="#single" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h2><p>In this LongBench example, quantify one cell line, H146. Estimate the 3′ bias profile from all 3,850 annotated cells across eight cell lines, then use the counts from the 424 H146 cells for postquantification.</p><h3 id="sc-index">1. Build MPAQT index<a href="#sc-index" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h3><p>Use the GENCODE v44 transcriptome FASTA and matching GTF annotation. Set <code>read_length = 90L</code> to match the 90 bp short reads in LongBench.</p><div data-route="precomputed"><details data-example class="detail"><summary>Build the LongBench index</summary><div class="inset"><div class="block rcode"><pre tabindex="0" aria-label="Build the LongBench index" data-example-r="Build the LongBench index"><code><span class="fn">dir.create</span>(<span class="st">"work/rebuilt"</span>, recursive <span class="op">=</span> <span class="kw">TRUE</span>, showWarnings <span class="op">=</span> <span class="kw">FALSE</span>)
+sc_index <span class="op">&lt;-</span> <span class="fn">mpaqt_index</span>(
+  annotation <span class="op">=</span> <span class="st">"data/reference/gencode.v44.annotation.gtf"</span>,
+  transcriptome <span class="op">=</span> <span class="st">"data/reference/gencode.v44.transcripts.fa"</span>,
+  read_length <span class="op">=</span> <span class="num">90L</span>, stride <span class="op">=</span> <span class="num">1L</span>, threads <span class="op">=</span> threads,
+  output_file <span class="op">=</span> <span class="st">"work/rebuilt/h146_index_gencode-v44_90bp.rds"</span>
+)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div></details></div><div data-route="full" hidden><div class="block rcode"><pre tabindex="0" aria-label="Build the LongBench index" data-r="Build the LongBench index"><code><span class="fn">dir.create</span>(<span class="st">"work/rebuilt"</span>, recursive <span class="op">=</span> <span class="kw">TRUE</span>, showWarnings <span class="op">=</span> <span class="kw">FALSE</span>)
+sc_index <span class="op">&lt;-</span> <span class="fn">mpaqt_index</span>(
+  annotation <span class="op">=</span> <span class="st">"data/reference/gencode.v44.annotation.gtf"</span>,
+  transcriptome <span class="op">=</span> <span class="st">"data/reference/gencode.v44.transcripts.fa"</span>,
+  read_length <span class="op">=</span> <span class="num">90L</span>, stride <span class="op">=</span> <span class="num">1L</span>, threads <span class="op">=</span> threads,
+  output_file <span class="op">=</span> <span class="st">"work/rebuilt/h146_index_gencode-v44_90bp.rds"</span>
+)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><div data-route="precomputed"><div class="block rcode"><pre tabindex="0" aria-label="Load the prepared object" data-r="Load the prepared object"><code>sc_index <span class="op">&lt;-</span> <span class="fn">mpaqt_read_index</span>(
+  <span class="st">"objects/h146_index_gencode-v44_90bp.rds"</span>
+)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><div data-route="full" hidden></div><h3 id="sc-counts">2. Count the pooled library<a href="#sc-counts" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h3><p>For single-cell short reads, supply a barcode-to-cluster CSV to <code>clusters_file</code>. Use one row per annotated cell, with the barcode in the first column and its cluster label in the second.</p><div class="block sh"><pre tabindex="0" aria-label="Shell command"><code>barcode,cluster
+AAACCCAAGAAACACT,H146
+AAACCCAAGACAGCTG,H146</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg><span>Copy</span></button></div><p>Keep the complete annotation file for this step. The counting function returns a named list with a count vector for each cluster and a pooled entry called <code>all_clusters</code>.</p><div class="block rcode"><pre tabindex="0" aria-label="Count the full short-read library" data-r="Count the full short-read library"><code>sc <span class="op">&lt;-</span> <span class="st">"data/h146"</span>
+labels <span class="op">&lt;-</span> <span class="fn">file.path</span>(sc, <span class="st">"clusters.csv"</span>)
+<span class="fn">head</span>(<span class="fn">read.csv</span>(labels))
+
+counts <span class="op">&lt;-</span> <span class="fn">mpaqt_prepare_short_reads_sc</span>(
+  index <span class="op">=</span> sc_index, clusters_file <span class="op">=</span> labels,
+  fastq_1 <span class="op">=</span> <span class="fn">file.path</span>(sc, <span class="st">"R1.fastq.gz"</span>),
+  fastq_2 <span class="op">=</span> <span class="fn">file.path</span>(sc, <span class="st">"R2.fastq.gz"</span>),
+  technology <span class="op">=</span> <span class="st">"10xv3"</span>, do_umi_dedup <span class="op">=</span> <span class="kw">TRUE</span>,
+  umi_dedup_mode <span class="op">=</span> <span class="st">"fractional_proportional"</span>,
+  output_dir <span class="op">=</span> <span class="st">"results/counts/longbench"</span>, threads <span class="op">=</span> threads
+)
+<span class="fn">names</span>(counts)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><h3 id="sc-bias">3. Estimate the 3′ bias profile<a href="#sc-bias" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h3><p>The prequantification step estimates weights for 50 positional bins using the pooled counts. A single prequantification object supplies the same weights to all three short-read models.</p><div data-route="precomputed"><details data-example class="detail"><summary>Fit and save the pooled 3′ bias profile</summary><div class="inset"><div class="block rcode"><pre tabindex="0" aria-label="Fit and save the pooled 3′ bias profile" data-example-r="Fit and save the pooled 3′ bias profile"><code><span class="fn">dir.create</span>(<span class="st">"work/rebuilt"</span>, recursive <span class="op">=</span> <span class="kw">TRUE</span>, showWarnings <span class="op">=</span> <span class="kw">FALSE</span>)
+bias <span class="op">&lt;-</span> <span class="fn">mpaqt_prequant</span>(
+  index <span class="op">=</span> sc_index, sr_counts <span class="op">=</span> counts[[<span class="st">"all_clusters"</span>]],
+  positional_bias <span class="op">=</span> <span class="st">"3p"</span>, n_bins <span class="op">=</span> <span class="num">50L</span>,
+  max_iter <span class="op">=</span> <span class="num">100L</span>, tolerance <span class="op">=</span> <span class="num">0.1</span>,
+  weight_update_start <span class="op">=</span> <span class="num">20L</span>, convergence_start <span class="op">=</span> <span class="num">25L</span>,
+  verbose <span class="op">=</span> <span class="kw">FALSE</span>
+)
+<span class="fn">mpaqt_save_prequant</span>(bias, <span class="st">"work/rebuilt/h146_prequant_3p-bias.rds"</span>)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div></details></div><div data-route="full" hidden><div class="block rcode"><pre tabindex="0" aria-label="Fit and save the pooled 3′ bias profile" data-r="Fit and save the pooled 3′ bias profile"><code><span class="fn">dir.create</span>(<span class="st">"work/rebuilt"</span>, recursive <span class="op">=</span> <span class="kw">TRUE</span>, showWarnings <span class="op">=</span> <span class="kw">FALSE</span>)
+bias <span class="op">&lt;-</span> <span class="fn">mpaqt_prequant</span>(
+  index <span class="op">=</span> sc_index, sr_counts <span class="op">=</span> counts[[<span class="st">"all_clusters"</span>]],
+  positional_bias <span class="op">=</span> <span class="st">"3p"</span>, n_bins <span class="op">=</span> <span class="num">50L</span>,
+  max_iter <span class="op">=</span> <span class="num">100L</span>, tolerance <span class="op">=</span> <span class="num">0.1</span>,
+  weight_update_start <span class="op">=</span> <span class="num">20L</span>, convergence_start <span class="op">=</span> <span class="num">25L</span>,
+  verbose <span class="op">=</span> <span class="kw">FALSE</span>
+)
+<span class="fn">mpaqt_save_prequant</span>(bias, <span class="st">"work/rebuilt/h146_prequant_3p-bias.rds"</span>)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><div data-route="precomputed"><div class="block rcode"><pre tabindex="0" aria-label="Load the prepared object" data-r="Load the prepared object"><code>bias <span class="op">&lt;-</span> <span class="fn">mpaqt_read_prequant</span>(<span class="st">"objects/h146_prequant_3p-bias.rds"</span>)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><div data-route="full" hidden></div><h3 id="sc-inputs">4. Prepare the H146 inputs<a href="#sc-inputs" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h3><p>Use <code>read_long_counts()</code> to map Oarfish transcript IDs to the full index headers. It calls <code>mpaqt_prepare_long_reads()</code> with a two-column table of transcript IDs and counts.</p><p>Select the H146 entry for postquantification. The long-read table contains the Oarfish counts summed across H146 cells, with columns <code>transcript_id</code> and <code>count</code>.</p><div class="block rcode"><pre tabindex="0" aria-label="Select the H146 short and long reads" data-r="Select the H146 short and long reads"><code>sr <span class="op">&lt;-</span> counts[[<span class="st">"H146"</span>]]
+lr <span class="op">&lt;-</span> <span class="fn">read_long_counts</span>(<span class="fn">file.path</span>(sc, <span class="st">"oarfish.counts.tsv"</span>), sc_index, <span class="st">"H146"</span>)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><p>Load the GTEx+UTR features for the ML prior. Each row corresponds to a transcript, with GTEx principal components and features from its untranslated regions (UTRs).</p><div class="block rcode"><pre tabindex="0" aria-label="Load the combined prior" data-r="Load the combined prior"><code>prior <span class="op">&lt;-</span> <span class="fn">readRDS</span>(<span class="st">"objects/combined_gtex_utr.rds"</span>)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><details class="detail comparison" id="sc-score"><summary><span>Optional comparison with matched bulk RNA-seq</span></summary><div class="inset"><p>To calculate Pearson <em>r</em> for each model, define <code>score_h146()</code> here and call it on each fitted object.</p><p>The demo runs kallisto on both mates of the H146 bulk library using the same GENCODE v44 transcriptome. The launcher prepares this reference automatically.</p><p data-cmd="">Generate the bulk reference with kallisto</p><div class="block sh"><pre tabindex="0" aria-label="Shell command"><code>kallisto index -i data/h146/bulk.idx data/reference/gencode.v44.transcripts.fa
+kallisto quant -t 16 -i data/h146/bulk.idx -o data/h146/bulk \
+  data/h146/H146_S1_R1_001.fastq.gz data/h146/H146_S1_R2_001.fastq.gz</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg><span>Copy</span></button></div><p data-cmd="">Define <code>score_h146()</code> in R</p><div class="block rcode"><pre tabindex="0" aria-label="Define score_h146()" data-r="Define score_h146()"><code>bulk <span class="op">&lt;-</span> <span class="fn">read.delim</span>(<span class="fn">file.path</span>(sc, <span class="st">"bulk"</span>, <span class="st">"abundance.tsv"</span>))
+ref <span class="op">&lt;-</span> <span class="fn">setNames</span>(bulk<span class="op">$</span>tpm, <span class="fn">tx_id</span>(bulk<span class="op">$</span>target_id))
+ref <span class="op">&lt;-</span> ref[<span class="fn">grepl</span>(<span class="st">"^ENST[0-9]+(_PAR_Y)?$"</span>, <span class="fn">names</span>(ref))]
+<span class="fn">stopifnot</span>(<span class="op">!</span><span class="fn">anyDuplicated</span>(<span class="fn">names</span>(ref)))
+
+score_h146 <span class="op">&lt;-</span> <span class="kw">function</span>(fit) {
+  x <span class="op">&lt;-</span> <span class="fn">tpm</span>(fit)
+  <span class="fn">names</span>(x) <span class="op">&lt;-</span> <span class="fn">tx_id</span>(<span class="fn">names</span>(x))
+  <span class="fn">stopifnot</span>(<span class="op">!</span><span class="fn">anyDuplicated</span>(<span class="fn">names</span>(x)))
+  ids <span class="op">&lt;-</span> <span class="fn">intersect</span>(<span class="fn">names</span>(x), <span class="fn">names</span>(ref)[ref <span class="op">&gt;</span> <span class="num">0</span>])
+  <span class="fn">cor</span>(<span class="fn">log10</span>(x[ids] <span class="op">+</span> <span class="num">0.01</span>), <span class="fn">log10</span>(ref[ids] <span class="op">+</span> <span class="num">0.01</span>),
+      method <span class="op">=</span> <span class="st">"pearson"</span>)
+}</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div></details><h3 id="sc-models">5. Quantify H146 with MPAQT<a href="#sc-models" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h3><p>Allow about 10–25 minutes for each fit with the GTEx+UTR prior on hardware similar to our 16-CPU run. The joint fit can take over an hour on other nodes. The script announces each fit and keeps individual iterations quiet.</p><h4 id="mode-sr_3p">1. Short reads only<a href="#mode-sr_3p" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h4><p>Pass the pooled 3′ bias profile to <code>prequant</code>. The H146 counts determine the abundance estimates. <code>max_iter</code> caps the number of iterations and <code>convergence_start</code> sets the first iteration at which the stopping rule can apply.</p><div class="block rcode"><pre tabindex="0" aria-label="Short reads only" data-r="Short reads only"><code><span class="fn">message</span>(<span class="st">"Fitting H146 short reads with 3′ bias correction"</span>)
+fit_sr <span class="op">&lt;-</span> <span class="fn">mpaqt_postquant</span>(
+  index <span class="op">=</span> sc_index,
+  sr_counts <span class="op">=</span> sr, lr_counts <span class="op">=</span> <span class="kw">NULL</span>,
+  prequant <span class="op">=</span> bias, prior_model <span class="op">=</span> <span class="kw">NULL</span>,
+  do_umi_correction <span class="op">=</span> <span class="kw">TRUE</span>, umi_correction_timing <span class="op">=</span> <span class="st">"post"</span>,
+  normalize <span class="op">=</span> <span class="st">"tpm"</span>, max_iter <span class="op">=</span> <span class="num">150L</span>, tolerance <span class="op">=</span> <span class="num">1</span>,
+  convergence_start <span class="op">=</span> <span class="num">51L</span>,
+  compute_uncertainty <span class="op">=</span> <span class="kw">FALSE</span>, verbose <span class="op">=</span> <span class="kw">FALSE</span>
+)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><div data-scoring="sc-score"><p class="scoretitle">Compare this fit with matched bulk RNA-seq</p><div class="block rcode"><pre tabindex="0" aria-label="Compare this fit with matched bulk RNA-seq" data-r="Compare this fit with matched bulk RNA-seq"><code><span class="fn">score_h146</span>(fit_sr)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><figure class="result" data-file="H146-sr_3p" data-label="H146, Short reads only">
+<div class="result-head"><div><a class="how" href="#sc-score">How <em>r</em> is calculated</a></div>
+<div class="plottools"><button class="enlarge" aria-label="Enlarge plot for H146, Short reads only" title="Enlarge plot"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m10-6v6h-6"></path></svg><span>Enlarge</span></button>
+<button class="vector" aria-label="Save plot for H146, Short reads only as SVG" title="Download SVG"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg><span>SVG</span></button></div></div>
+@@FIG_sr_3p@@
+</figure><h4 id="mode-sr_3p_gtex_utr">2. Short reads + ML prior<a href="#mode-sr_3p_gtex_utr" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h4><p>Keep the same short reads and 3′ bias profile, then add the GTEx+UTR prior. With <code>prior_start = 50L</code>, MPAQT fits the prior at the end of iteration 50 and uses its predictions from iteration 51. Set <code>k = 5L</code> to save time by refitting every fifth iteration. We recommend <code>k = 1L</code> when accuracy is the priority.</p><div class="block rcode"><pre tabindex="0" aria-label="Short reads + ML prior" data-r="Short reads + ML prior"><code><span class="fn">message</span>(<span class="st">"Fitting H146 short reads with 3′ bias correction and the GTEx+UTR prior"</span>)
+fit_sr_prior <span class="op">&lt;-</span> <span class="fn">mpaqt_postquant</span>(
+  index <span class="op">=</span> sc_index,
+  sr_counts <span class="op">=</span> sr, lr_counts <span class="op">=</span> <span class="kw">NULL</span>,
+  prequant <span class="op">=</span> bias, prior_model <span class="op">=</span> prior,
+  do_umi_correction <span class="op">=</span> <span class="kw">TRUE</span>, umi_correction_timing <span class="op">=</span> <span class="st">"post"</span>,
+  normalize <span class="op">=</span> <span class="st">"tpm"</span>, max_iter <span class="op">=</span> <span class="num">150L</span>, tolerance <span class="op">=</span> <span class="num">1</span>,
+  prior_start <span class="op">=</span> <span class="num">50L</span>, k <span class="op">=</span> <span class="num">5L</span>,
+  convergence_start <span class="op">=</span> <span class="num">51L</span>,
+  compute_uncertainty <span class="op">=</span> <span class="kw">FALSE</span>, verbose <span class="op">=</span> <span class="kw">FALSE</span>
+)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><div data-scoring="sc-score"><p class="scoretitle">Compare this fit with matched bulk RNA-seq</p><div class="block rcode"><pre tabindex="0" aria-label="Compare this fit with matched bulk RNA-seq" data-r="Compare this fit with matched bulk RNA-seq"><code><span class="fn">score_h146</span>(fit_sr_prior)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><figure class="result" data-file="H146-sr_3p_gtex_utr" data-label="H146, Short reads + ML prior">
+<div class="result-head"><div><a class="how" href="#sc-score">How <em>r</em> is calculated</a></div>
+<div class="plottools"><button class="enlarge" aria-label="Enlarge plot for H146, Short reads + ML prior" title="Enlarge plot"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m10-6v6h-6"></path></svg><span>Enlarge</span></button>
+<button class="vector" aria-label="Save plot for H146, Short reads + ML prior as SVG" title="Download SVG"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg><span>SVG</span></button></div></div>
+@@FIG_sr_3p_gtex_utr@@
+<figcaption>Adding the prior @@CHANGE_sr@@ Pearson <em>r</em> from @@R_sr_3p@@ to @@R_sr_3p_gtex_utr@@.</figcaption></figure><h4 id="mode-lr">3. Long reads only<a href="#mode-lr" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h4><p>Use only H146 long-read counts. Set both the short-read counts and the positional bias profile to <code>NULL</code>.</p><div class="block rcode"><pre tabindex="0" aria-label="Long reads only" data-r="Long reads only"><code><span class="fn">message</span>(<span class="st">"Fitting H146 long reads"</span>)
+fit_lr <span class="op">&lt;-</span> <span class="fn">mpaqt_postquant</span>(
+  index <span class="op">=</span> sc_index,
+  sr_counts <span class="op">=</span> <span class="kw">NULL</span>, lr_counts <span class="op">=</span> lr,
+  prequant <span class="op">=</span> <span class="kw">NULL</span>, prior_model <span class="op">=</span> <span class="kw">NULL</span>,
+  do_umi_correction <span class="op">=</span> <span class="kw">FALSE</span>, umi_correction_timing <span class="op">=</span> <span class="st">"post"</span>,
+  normalize <span class="op">=</span> <span class="st">"tpm"</span>, max_iter <span class="op">=</span> <span class="num">150L</span>, tolerance <span class="op">=</span> <span class="num">1</span>,
+  convergence_start <span class="op">=</span> <span class="num">51L</span>,
+  compute_uncertainty <span class="op">=</span> <span class="kw">FALSE</span>, verbose <span class="op">=</span> <span class="kw">FALSE</span>
+)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><div data-scoring="sc-score"><p class="scoretitle">Compare this fit with matched bulk RNA-seq</p><div class="block rcode"><pre tabindex="0" aria-label="Compare this fit with matched bulk RNA-seq" data-r="Compare this fit with matched bulk RNA-seq"><code><span class="fn">score_h146</span>(fit_lr)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><figure class="result" data-file="H146-lr" data-label="H146, Long reads only">
+<div class="result-head"><div><a class="how" href="#sc-score">How <em>r</em> is calculated</a></div>
+<div class="plottools"><button class="enlarge" aria-label="Enlarge plot for H146, Long reads only" title="Enlarge plot"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m10-6v6h-6"></path></svg><span>Enlarge</span></button>
+<button class="vector" aria-label="Save plot for H146, Long reads only as SVG" title="Download SVG"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg><span>SVG</span></button></div></div>
+@@FIG_lr@@
+</figure><h4 id="mode-lr_gtex_utr">4. Long reads + ML prior<a href="#mode-lr_gtex_utr" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h4><p>Add the same prior to the long-read model.</p><div class="block rcode"><pre tabindex="0" aria-label="Long reads + ML prior" data-r="Long reads + ML prior"><code><span class="fn">message</span>(<span class="st">"Fitting H146 long reads with the GTEx+UTR prior"</span>)
+fit_lr_prior <span class="op">&lt;-</span> <span class="fn">mpaqt_postquant</span>(
+  index <span class="op">=</span> sc_index,
+  sr_counts <span class="op">=</span> <span class="kw">NULL</span>, lr_counts <span class="op">=</span> lr,
+  prequant <span class="op">=</span> <span class="kw">NULL</span>, prior_model <span class="op">=</span> prior,
+  do_umi_correction <span class="op">=</span> <span class="kw">FALSE</span>, umi_correction_timing <span class="op">=</span> <span class="st">"post"</span>,
+  normalize <span class="op">=</span> <span class="st">"tpm"</span>, max_iter <span class="op">=</span> <span class="num">150L</span>, tolerance <span class="op">=</span> <span class="num">1</span>,
+  prior_start <span class="op">=</span> <span class="num">50L</span>, k <span class="op">=</span> <span class="num">5L</span>,
+  convergence_start <span class="op">=</span> <span class="num">51L</span>,
+  compute_uncertainty <span class="op">=</span> <span class="kw">FALSE</span>, verbose <span class="op">=</span> <span class="kw">FALSE</span>
+)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><div data-scoring="sc-score"><p class="scoretitle">Compare this fit with matched bulk RNA-seq</p><div class="block rcode"><pre tabindex="0" aria-label="Compare this fit with matched bulk RNA-seq" data-r="Compare this fit with matched bulk RNA-seq"><code><span class="fn">score_h146</span>(fit_lr_prior)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><figure class="result" data-file="H146-lr_gtex_utr" data-label="H146, Long reads + ML prior">
+<div class="result-head"><div><a class="how" href="#sc-score">How <em>r</em> is calculated</a></div>
+<div class="plottools"><button class="enlarge" aria-label="Enlarge plot for H146, Long reads + ML prior" title="Enlarge plot"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m10-6v6h-6"></path></svg><span>Enlarge</span></button>
+<button class="vector" aria-label="Save plot for H146, Long reads + ML prior as SVG" title="Download SVG"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg><span>SVG</span></button></div></div>
+@@FIG_lr_gtex_utr@@
+<figcaption>Adding the prior @@CHANGE_lr@@ Pearson <em>r</em> from @@R_lr@@ to @@R_lr_gtex_utr@@.</figcaption></figure><h4 id="mode-joint_3p_gtex_utr">5. Short and long reads + ML prior<a href="#mode-joint_3p_gtex_utr" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h4><p>Supply both count objects, the pooled positional weights and the combined prior. Compare this fit with each of the two models that use the same prior.</p><div class="block rcode"><pre tabindex="0" aria-label="Short and long reads + ML prior" data-r="Short and long reads + ML prior"><code><span class="fn">message</span>(<span class="st">"Fitting H146 short and long reads with 3′ bias correction and the GTEx+UTR prior"</span>)
+fit_joint <span class="op">&lt;-</span> <span class="fn">mpaqt_postquant</span>(
+  index <span class="op">=</span> sc_index,
+  sr_counts <span class="op">=</span> sr, lr_counts <span class="op">=</span> lr,
+  prequant <span class="op">=</span> bias, prior_model <span class="op">=</span> prior,
+  do_umi_correction <span class="op">=</span> <span class="kw">TRUE</span>, umi_correction_timing <span class="op">=</span> <span class="st">"post"</span>,
+  normalize <span class="op">=</span> <span class="st">"tpm"</span>, max_iter <span class="op">=</span> <span class="num">150L</span>, tolerance <span class="op">=</span> <span class="num">1</span>,
+  prior_start <span class="op">=</span> <span class="num">50L</span>, k <span class="op">=</span> <span class="num">5L</span>,
+  convergence_start <span class="op">=</span> <span class="num">51L</span>,
+  compute_uncertainty <span class="op">=</span> <span class="kw">FALSE</span>, verbose <span class="op">=</span> <span class="kw">FALSE</span>
+)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div><div data-scoring="sc-score"><p class="scoretitle">Compare this fit with matched bulk RNA-seq</p><div class="block rcode"><pre tabindex="0" aria-label="Compare this fit with matched bulk RNA-seq" data-r="Compare this fit with matched bulk RNA-seq"><code><span class="fn">score_h146</span>(fit_joint)</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div></div><figure class="result" data-file="H146-joint_3p_gtex_utr" data-label="H146, Short and long reads + ML prior">
+<div class="result-head"><div><a class="how" href="#sc-score">How <em>r</em> is calculated</a></div>
+<div class="plottools"><button class="enlarge" aria-label="Enlarge plot for H146, Short and long reads + ML prior" title="Enlarge plot"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m10-6v6h-6"></path></svg><span>Enlarge</span></button>
+<button class="vector" aria-label="Save plot for H146, Short and long reads + ML prior as SVG" title="Download SVG"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg><span>SVG</span></button></div></div>
+@@FIG_joint_3p_gtex_utr@@
+<figcaption>Adding bias-corrected short reads to the long-read model @@CHANGE_joint@@ Pearson <em>r</em> from @@R_lr_gtex_utr@@ to @@R_joint_3p_gtex_utr@@. The corresponding short-read model gives @@R_sr_3p_gtex_utr@@.</figcaption></figure><h3 id="sc-save">6. Export the transcript estimates<a href="#sc-save" aria-label="Link to this section" class="anchor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 1 0-7-7l-1.5 1.6M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 1 0 7 7l1.5-1.6"></path></svg></a></h3><p>Write one row per transcript and one TPM column per model. Save each fitted object so that you can reload it separately.</p><div class="block rcode"><pre tabindex="0" aria-label="Save and inspect the transcript matrix" data-r="Save and inspect the transcript matrix"><code>fits <span class="op">&lt;-</span> <span class="fn">list</span>(
+  sr_3p <span class="op">=</span> fit_sr, sr_3p_gtex_utr <span class="op">=</span> fit_sr_prior,
+  lr <span class="op">=</span> fit_lr, lr_gtex_utr <span class="op">=</span> fit_lr_prior,
+  joint_3p_gtex_utr <span class="op">=</span> fit_joint
+)
+ids <span class="op">&lt;-</span> <span class="fn">names</span>(<span class="fn">tpm</span>(fit_joint))
+ids <span class="op">&lt;-</span> ids[<span class="fn">order</span>(<span class="fn">tx_id</span>(ids), method <span class="op">=</span> <span class="st">"radix"</span>)]
+estimates <span class="op">&lt;-</span> <span class="fn">vapply</span>(fits, <span class="kw">function</span>(f) <span class="fn">tpm</span>(f)[ids], <span class="fn">numeric</span>(<span class="fn">length</span>(ids)))
+out <span class="op">&lt;-</span> <span class="fn">data.frame</span>(transcript_id <span class="op">=</span> <span class="fn">tx_id</span>(ids), estimates)
+<span class="fn">write.csv</span>(out, <span class="st">"results/H146_TPM.csv"</span>, row.names <span class="op">=</span> <span class="kw">FALSE</span>)
+<span class="kw">for</span> (m <span class="kw">in</span> <span class="fn">names</span>(fits)) {
+  <span class="fn">mpaqt_save_result</span>(fits[[m]], <span class="st">"results"</span>, prefix <span class="op">=</span> m)
+}
+<span class="fn">head</span>(<span class="fn">read.csv</span>(<span class="st">"results/H146_TPM.csv"</span>))</code></pre><button type="button" class="copy" aria-label="Copy code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"></path></svg></button></div>@@EXAMPLE@@<div class="footer"><button type="button" class="script"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg>Download R examples</button><a href="#top">Back to top ↑</a></div></article><aside id="contents"><h2>On this page</h2><nav class="toc" aria-label="Tutorial sections"><a href="#start" class="parent">Run the demo</a><a href="#bulk" class="parent">Step-by-step bulk RNA-seq workflow</a><a href="#bulk-index" class="sub">NeuroDiff index</a><a href="#bulk-counts" class="sub">Short-read counts</a><a href="#bulk-events" class="sub">Exon inclusion</a><a href="#bulk-sr" class="sub">Short reads</a><a href="#bulk-joint" class="sub">Short and long reads</a><a href="#bulk-save" class="sub">Save the results</a><a href="#single" class="parent">Single-cell RNA-seq workflow</a><a href="#sc-index" class="sub">LongBench index</a><a href="#sc-counts" class="sub">Pooled counts</a><a href="#sc-bias" class="sub">Pooled 3′ bias</a><a href="#sc-inputs" class="sub">H146 inputs</a><a href="#sc-score" class="sub">Matched bulk reference</a><a href="#sc-models" class="sub">Quantify H146</a><a href="#mode-sr_3p" class="sub">Short reads only</a><a href="#mode-sr_3p_gtex_utr" class="sub">Short reads + ML prior</a><a href="#mode-lr" class="sub">Long reads only</a><a href="#mode-lr_gtex_utr" class="sub">Long reads + ML prior</a><a href="#mode-joint_3p_gtex_utr" class="sub">Short and long reads + ML prior</a><a href="#sc-save" class="sub">Save the estimates</a></nav>
+<div class="sidetools"><button type="button" class="script"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Download R examples</button><a href="#top"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg>Back to top</a></div>
+<div class="phonebar"><a href="https://csglab.github.io/MPAQT/reference/index.html">Reference</a><a href="https://csglab.github.io/MPAQT/articles/index.html">Articles</a></div></aside></div>
+<dialog id="bigplot" aria-labelledby="dialogtitle"><div class="dlgbar"><strong id="dialogtitle"></strong><button id="x" aria-label="Close plot"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div><div class="dlgcontent"></div></dialog>
+<div id="hint" aria-hidden="true" hidden></div><div role="status" id="announce" class="sronly"></div>
+<template id="checked"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg></template><script>(function(){
+'use strict';
+const one=(selector,root=document)=>root.querySelector(selector);
+const many=(selector,root=document)=>Array.from(root.querySelectorAll(selector));
+const notice=one('#announce');
+const phone=one('#outline');
+const side=one('#contents');
+const routeButtons=many('[data-choose]');
+let route='precomputed';
+function closeContents(){side.classList.remove('open');phone.setAttribute('aria-expanded','false')}
+phone.addEventListener('click',()=>{
+ const state=side.classList.toggle('open');
+ phone.setAttribute('aria-expanded',state?'true':'false');
+ if(state){one('.toc a.active',side)?.focus({preventScroll:true})}
+});
+const menu=one('.topnav details');
+document.addEventListener('click',e=>{
+ if(!e.target.closest('.topnav details')||e.target.closest('.topnav details a'))menu.open=false;
+ if(!e.target.closest('aside,#outline')||e.target.closest('aside a'))closeContents();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){menu.open=false;if(side.classList.contains('open'))phone.focus();closeContents();}
+});
+const toc=many('.toc a');
+const items=toc.map(a=>document.getElementById(a.hash.slice(1)));
+function position(){
+ let i=0;
+ items.forEach((el,j)=>{if(el.getBoundingClientRect().top<117)i=j});
+ if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-3)i=items.length-1;
+ toc.forEach((a,j)=>{
+  a.classList.toggle('active',j===i);
+  if(j===i)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+ });
+}
+let busy=false;
+window.addEventListener('scroll',()=>{if(!busy){busy=true;requestAnimationFrame(()=>{position();busy=false})}},{passive:true});
+window.addEventListener('resize',()=>{if(window.innerWidth>920)closeContents();position()});
+function setRoute(v){
+ route=v;
+ many('[data-route]').forEach(el=>el.hidden=el.dataset.route!==v);
+ routeButtons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.choose===v?'true':'false'));
+ const desc=route==='full'?'full mode':'precomputed objects';
+ many('.script').forEach(b=>{b.title='Download R examples for '+desc});
+ notice.textContent='Showing instructions for '+desc;
+ position();
+}
+routeButtons.forEach(b=>b.addEventListener('click',()=>setRoute(b.dataset.choose)));
+setRoute('precomputed');
+
+// Show scoring calls when their comparison section is expanded.
+// The complete R download always contains the helpers, calls and exports.
+function revealComparison(hash) {
+ if (!['#bulk-events','#sc-score'].includes(hash)) return;
+ const detail=one(hash);
+ if (detail && !detail.open) detail.open=true;
+}
+document.addEventListener('click',e=>{
+ const link=e.target.closest('a[href^="#"]');
+ if (link) revealComparison(link.hash);
+});
+window.addEventListener('hashchange',()=>revealComparison(location.hash));
+revealComparison(location.hash);
+many('.comparison').forEach(detail=>detail.addEventListener('toggle',position));
+
+function save(file,content,type){
+ const url=URL.createObjectURL(new Blob([content],{type}));
+ const a=document.createElement('a');a.href=url;a.download=file;
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2500);
+}
+function scriptText(){
+ const str=['# MPAQT 2.5.1 for NeuroDiff and LongBench H146',
+  '# '+(route==='full'?'Full mode':'Precomputed objects'),
+  '# Run from the demo directory with the data and objects folders in place.',
+  '# Prepare with bash run_demo.sh'+(route==='full'?' --full':'')+' --prepare before starting R.',
+  '# Run in order. The file includes the comparison steps.',''];
+ for(const el of many('pre[data-r]')){
+  if(el.closest('[data-route][hidden]'))continue;
+  str.push('# '+el.dataset.r,el.textContent.trim(),'');
+ }
+ return str.join('\n');
+}
+many('.script').forEach(b=>b.addEventListener('click',()=>{
+ save('MPAQT-'+route+'.R',scriptText(),'text/plain;charset=utf-8');
+}));
+many('.tiny-data').forEach(b=>b.addEventListener('click',()=>{
+ save(b.dataset.filename,one('#'+b.dataset.src).content.textContent,'text/tab-separated-values;charset=utf-8')
+}));
+async function copyText(value){
+ if(navigator.clipboard){try{await navigator.clipboard.writeText(value);return true}catch(e){}}
+ const t=document.createElement('textarea');
+ t.value=value;t.style='position:fixed;top:0;left:-4000px;';
+ document.body.append(t);t.select();let ok=false;
+ try{ok=document.execCommand('copy')}catch(e){}t.remove();return ok;
+}
+many('.copy').forEach(b=>b.addEventListener('click',async()=>{
+ const pre=one('pre',b.parentNode);
+ const ok=await copyText(pre.textContent);
+ if(!ok){const range=document.createRange();range.selectNodeContents(pre);const s=window.getSelection();s.removeAllRanges();s.addRange(range);notice.textContent='Code selected. Copy it using your keyboard.';return}
+ if(!b.dataset.orig)b.dataset.orig=b.innerHTML;
+ b.innerHTML=one('#checked').innerHTML+(b.closest('.sh')?'<span>Copied</span>':'');
+ b.classList.add('ok');b.setAttribute('aria-label','Copied');notice.textContent='Code copied';
+ clearTimeout(b.timer);b.timer=setTimeout(()=>{b.innerHTML=b.dataset.orig;b.classList.remove('ok');b.setAttribute('aria-label','Copy code')},1400)
+}));
+const panel=one('#bigplot'), content=one('.dlgcontent'), hint=one('#hint');
+let holder;
+many('.enlarge').forEach(btn=>btn.addEventListener('click',()=>{
+ holder=btn.closest('figure');
+ const plot=one('svg.plot',holder);
+ one('#dialogtitle').textContent=one('title',plot).textContent;
+ content.append(plot);panel.showModal();content.scrollLeft=0;
+}));
+one('#x').addEventListener('click',()=>panel.close());
+panel.addEventListener('close',()=>{
+ const plot=one('svg.plot',content);if(plot&&holder){holder.insertBefore(plot,one('figcaption',holder))}
+ hint.hidden=true;
+ if(holder){const b=one('.enlarge',holder);b.focus({preventScroll:true});}
+});
+panel.addEventListener('click',e=>{
+ const a=panel.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)panel.close();
+});
+many('.vector').forEach(btn=>btn.addEventListener('click',()=>{
+ const fig=btn.closest('figure'),svg=one('svg.plot',fig).cloneNode(true);
+ const [x,y,w,h]=svg.getAttribute('viewBox').split(' ').map(Number);
+ svg.setAttribute('width',w);svg.setAttribute('height',h+50);
+ svg.setAttribute('viewBox','0 -50 '+w+' '+(h+50));
+ const ns='http://www.w3.org/2000/svg';
+ const bg=document.createElementNS(ns,'rect');
+ for(const [k,v] of Object.entries({x:0,y:-50,width:w,height:h+50,fill:'white'}))bg.setAttribute(k,v);
+ svg.insertBefore(bg,svg.firstChild);
+ const title=document.createElementNS(ns,'text');
+ title.setAttribute('x','20');title.setAttribute('y','-27');title.setAttribute('text-anchor','start');title.setAttribute('font-weight','bold');title.setAttribute('font-size','18');title.textContent=fig.dataset.label;
+ svg.append(title);
+ save(fig.dataset.file+'.svg',new XMLSerializer().serializeToString(svg),'image/svg+xml;charset=utf-8');
+}));
+function showTip(e){
+ const mark=e.target.closest('[data-tip], [data-n]');
+ if(!mark||!mark.closest('.plot')){hint.hidden=true;return}
+ const n=Number(mark.dataset.n);
+ const txt=mark.dataset.tip||(n.toLocaleString('en-US')+(n===1?' transcript':' transcripts'));
+ const host=mark.closest('dialog')||document.body;
+ if(hint.parentElement!==host)host.append(hint);
+ hint.textContent=txt;hint.hidden=false;
+ const left=Math.min(window.innerWidth-hint.offsetWidth-7,e.clientX+12);
+ hint.style.left=Math.max(6,left)+'px';
+ hint.style.top=(e.clientY-hint.offsetHeight>15?e.clientY-hint.offsetHeight-10:e.clientY+14)+'px';
+}
+document.addEventListener('pointermove',showTip);
+document.addEventListener('pointerdown',showTip);
+document.addEventListener('pointerleave',()=>{hint.hidden=true});
+window.addEventListener('scroll',()=>{hint.hidden=true},{passive:true});
+window.addEventListener('load',position);
+})();
+</script></body></html>

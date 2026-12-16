@@ -4,7 +4,7 @@
 # Declare data.table column names to avoid R CMD check NOTEs
 utils::globalVariables(c(
     "ec_tr_id", "count", "barcode", "cluster", "all_clusters", ".SD", ".SDcols",
-    "ec_idx", "umi", "k", "weight", "n_reads", "total_reads"
+    "ec_idx", "umi", "k", "weight", "n_reads", "total_reads", "n", "w"
 ))
 
 # Valid UMI dedup modes
@@ -28,6 +28,9 @@ VALID_UMI_DEDUP_MODES <- c(
 #' @param index An `mpaqt_index` object (bundled or with valid kallisto_index path)
 #' @param fastq_1 Path to first FASTQ file (R1) for paired-end reads
 #' @param fastq_2 Path to second FASTQ file (R2) for paired-end reads
+#' @param paired Count each read pair once, using the equivalence class shared by
+#'   both mates (`kallisto bus --paired`, default `TRUE`). Set `FALSE` to count
+#'   each mate separately. This setting only affects new bulk FASTQ processing.
 #' @param bus_file Path to pre-computed BUS file (from kallisto bus)
 #' @param ec_file Path to EC mapping file (matrix.ec from kallisto bus)
 #' @param rds_file Path to pre-computed mpaqt_counts_sr RDS file
@@ -51,9 +54,13 @@ mpaqt_prepare_short_reads <- function(
     keep_bus = FALSE,
     output_dir = tempdir(),
     threads = 1L,
+    paired = TRUE,
     verbose = TRUE
 ) {
     validate_mpaqt_index(index)
+    if (!is.logical(paired) || length(paired) != 1L || is.na(paired)) {
+        cli::cli_abort("{.arg paired} must be TRUE or FALSE")
+    }
 
     pathway <- detect_sr_pathway(
         fastq_1 = fastq_1,
@@ -72,7 +79,7 @@ mpaqt_prepare_short_reads <- function(
         pathway,
         "rds" = sr_pathway_rds(rds_file, verbose),
         "bus" = sr_pathway_bus(bus_file, ec_file, index, output_dir, verbose),
-        "fastq" = sr_pathway_fastq(fastq_1, fastq_2, index, output_dir, threads, verbose)
+        "fastq" = sr_pathway_fastq(fastq_1, fastq_2, index, output_dir, threads, verbose, paired = paired)
     )
 
     if (pathway != "rds") {
@@ -185,19 +192,24 @@ sr_pathway_bus <- function(bus_file, ec_file, index, output_dir, verbose = TRUE)
 }
 
 #' @keywords internal
-sr_pathway_fastq <- function(fastq_1, fastq_2, index, output_dir, threads, verbose = TRUE) {
+sr_pathway_fastq <- function(fastq_1, fastq_2, index, output_dir, threads, verbose = TRUE,
+                             paired = TRUE) {
     validate_output_dir(output_dir)
 
     kallisto_index <- get_kallisto_index_path(index, output_dir, verbose)
 
-    if (verbose) cli::cli_progress_step("Running kallisto bus pseudoalignment")
+    if (verbose) {
+        cli::cli_progress_step(if (paired) "Running kallisto bus pseudoalignment (paired-end)"
+                               else "Running kallisto bus pseudoalignment (mates counted separately)")
+    }
 
     run_kallisto_bus(
         index_file = kallisto_index,
         fastq_files = c(fastq_1, fastq_2),
         output_dir = output_dir,
         threads = threads,
-        technology = "bulk"
+        technology = "bulk",
+        paired = paired
     )
 
     bus_file <- file.path(output_dir, "output.bus")
@@ -581,15 +593,48 @@ extract_bulk_ec_counts <- function(bus_txt_file, ec_file, index_ec_ids) {
         colClasses = c("integer", "character")
     )
 
-    bus_dt <- data.table::fread(
-        bus_txt_file,
-        sep = "\t",
-        header = FALSE,
-        select = c(3, 5),
-        col.names = c("ec_id", "read_id")
-    )
+    # count reads per EC by STREAMING, not by materialising one row per read.
+    #
+    # The old form was `fread(select = c(3, 5))` -> right join -> `.N` by ec_tr_id. That loads
+    # the whole BUS text: 52.5M rows for a 40.2M-pair library, and 7.31 GB of text for a
+    # 115.9M-pair one, to produce a 2.6 MB count vector. Measured peak RSS scaled 3.30 ->
+    # 7.77 -> 9.46 GiB across a 2.9x depth range while kallisto stayed flat at ~2.06 GiB.
+    # Counting reads per EC is a histogram: its natural footprint is the number of ECs, which
+    # is fixed by the transcriptome, not the number of reads.
+    #
+    # Column 5 (read_id) was loaded and never used -- the aggregation is `.N`, which counts
+    # rows. Only column 3 carries information here.
+    #
+    # awk does the reduction and R receives one row per OBSERVED ec_id (381,301 for the same
+    # library). Measured 28.8 s / 93.6 MB against the fread path's multi-GiB peak. awk is
+    # POSIX and this package already shells out to kallisto and bustools, but the fallback
+    # below keeps the old path available if it is somehow absent.
+    .awk <- Sys.which("awk")
+    if (nzchar(.awk)) {
+        obs <- data.table::fread(
+            cmd = sprintf("%s -F'\t' '{c[$3]++} END{for (e in c) print e \"\t\" c[e]}' %s",
+                          shQuote(.awk), shQuote(bus_txt_file)),
+            sep = "\t", header = FALSE,
+            col.names = c("ec_id", "n"), colClasses = c("integer", "integer"))
+    } else {
+        warning("awk not found; falling back to the whole-file read.", call. = FALSE)
+        bd <- data.table::fread(bus_txt_file, sep = "\t", header = FALSE,
+                                select = 3L, col.names = "ec_id")
+        obs <- bd[, .(n = .N), by = ec_id]
+        rm(bd)
+    }
 
-    reads_ec_counts <- bus_dt[matrix_ec, on = "ec_id"][, .(count = .N), by = ec_tr_id]
+    # Reproduce the old join's semantics EXACTLY, including one quirk that must not be fixed
+    # here. `bus_dt[matrix_ec, on = "ec_id"]` was a RIGHT join, so a
+    # matrix.ec entry with zero matching reads produced one row with NA read_id, and `.N`
+    # counted that row as 1 rather than 0. The `is.na -> 0` fixup below cannot reach it,
+    # because the value is not NA. Measured: this never fires on kallisto-generated input --
+    # matrix.ec holds exactly the 381,301 ECs that carry reads -- but it IS reachable when an
+    # externally supplied matrix.ec lists unobserved ECs. Preserved verbatim so
+    # this change is bit-identical; fixing it is a separate issue with its own fidelity work.
+    ec_n <- obs[matrix_ec, on = "ec_id"]
+    ec_n[is.na(n), n := 1]
+    reads_ec_counts <- ec_n[, .(count = sum(n)), by = ec_tr_id]
 
     reads_ec_counts <- reads_ec_counts[
         data.table::data.table(ec_tr_id = index_ec_ids),
@@ -712,6 +757,54 @@ extract_sc_ec_counts_dedup <- function(
         col.names = c("ec_id", "ec_tr_id"),
         colClasses = c("integer", "character")
     )
+
+    # stream the fractional_proportional reduction instead of loading
+    # every read. This path is NOT the same win as the bulk one and the numbers say why:
+    # measured on a 20M-read sample, reads -> (barcode,umi,ec) is only 1.14x and reads ->
+    # (barcode,ec) only 1.9x, because UMIs are near-unique. The OUTPUT is genuinely large, so
+    # the saving is bounded -- it comes from never materialising `bus_dt` and `bus_dt_ec`
+    # alongside the result, not from a small histogram as in the bulk case.
+    #
+    # Correctness rests on the file being sorted by barcode, then UMI: run_bustools_sort()
+    # produces output.corrected.sorted.bus.txt, so every molecule's rows are contiguous and a
+    # single pass can close each (barcode,umi) group as it ends. The accumulator is flushed at
+    # each barcode change, so it holds one cell's ECs (~20k) rather than the whole file.
+    # If the input were NOT sorted this would silently undercount, so it is checked.
+    .stream_ok <- identical(mode, "fractional_proportional") && nzchar(Sys.which("awk"))
+    if (.stream_ok) {
+        .agg <- tempfile(fileext = ".tsv")
+        .awk <- '
+          function flush_umi(   e,w) { for (e in n) { w = n[e]/tot; acc[e] += w }; delete n; tot = 0 }
+          function flush_bc(    e)   { for (e in acc) printf "%s\\t%s\\t%.17g\\n", pb, e, acc[e]; delete acc }
+          BEGIN { FS = "\\t"; pb = ""; pu = ""; tot = 0 }
+          {
+            if ($1 != pb || $2 != pu) { if (NR > 1) flush_umi() }
+            if ($1 != pb)             { if (NR > 1) flush_bc(); if (seen[$1]++) { print "UNSORTED_BARCODES" > "/dev/stderr"; exit 3 } }
+            n[$3]++; tot++; pb = $1; pu = $2
+          }
+          END { if (NR > 0) { flush_umi(); flush_bc() } }'
+        .rc <- system2("awk", c(shQuote(.awk), shQuote(bus_txt_file)), stdout = .agg, stderr = "")
+        if (!identical(.rc, 0L)) {
+            warning("streaming reduction failed (rc=", .rc,
+                    "); falling back to the whole-file read.", call. = FALSE)
+            .stream_ok <- FALSE
+            unlink(.agg)
+        }
+    }
+
+    if (.stream_ok) {
+        bc_ec <- data.table::fread(.agg, sep = "\t", header = FALSE,
+                                   col.names = c("barcode", "ec_id", "w"),
+                                   colClasses = c("character", "integer", "numeric"))
+        unlink(.agg)
+        reads_ec_counts <- bc_ec[matrix_ec, on = "ec_id"][
+            , .(count = sum(w)), by = .(ec_tr_id, barcode)]
+        rm(bc_ec)
+        return(aggregate_sc_counts_by_cluster(
+            reads_ec_counts = reads_ec_counts, clusters_file = clusters_file,
+            index_ec_ids = index_ec_ids, output_dir = output_dir,
+            output_prefix = output_prefix))
+    }
 
     # Read bus text: barcode, UMI, EC
     # BUS text format: barcode \t UMI \t ec_id \t count [\t read_id]

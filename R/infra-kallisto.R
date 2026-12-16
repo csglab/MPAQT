@@ -44,9 +44,9 @@ run_kallisto_index <- function(
 #' @param output_dir Output directory for bus files
 #' @param threads Number of threads
 #' @param technology Technology string (e.g., "bulk", "10xv3")
-#' @param single_end Logical; single-end mode
-#' @param fragment_length Fragment length for single-end (optional)
-#' @param fragment_sd Fragment length SD for single-end (optional)
+#' @param paired Logical; pass `--paired` so that the two FASTQ files are read as
+#'   mates of one fragment. Only valid for bulk data. Without it, `kallisto bus`
+#'   pseudoaligns every mate as an independent single-end read.
 #'
 #' @return Invisible output directory path
 #' @keywords internal
@@ -56,9 +56,7 @@ run_kallisto_bus <- function(
     output_dir,
     threads = 1,
     technology = "bulk",
-    single_end = FALSE,
-    fragment_length = NULL,
-    fragment_sd = NULL
+    paired = FALSE
 ) {
     validate_file_exists(index_file, "Kallisto index")
 
@@ -80,15 +78,14 @@ run_kallisto_bus <- function(
         "--num"
     )
 
-    # Add single-end parameters if needed
-    if (single_end) {
-        if (is.null(fragment_length) || is.null(fragment_sd)) {
+    if (paired) {
+        if (!identical(tolower(technology), "bulk") || length(fastq_files) != 2L) {
             cli::cli_abort(c(
-                "Single-end mode requires fragment length parameters",
-                "i" = "Provide {.arg fragment_length} and {.arg fragment_sd}"
+                "{.arg paired} = TRUE needs bulk data and exactly two FASTQ files",
+                "i" = "Got technology {.val {technology}} and {length(fastq_files)} file{?s}"
             ))
         }
-        args <- c(args, "--single", "-l", fragment_length, "-s", fragment_sd)
+        args <- c(args, "--paired")
     }
 
     args <- c(args, fastq_files)

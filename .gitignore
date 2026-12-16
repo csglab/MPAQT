@@ -77,3 +77,7 @@ release_cred.yml
 *.fq
 *.fq.gz
 .DS_Store
+/demo/objects/
+/demo/results/
+/demo/work/
+/demo/data/

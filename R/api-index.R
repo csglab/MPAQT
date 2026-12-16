@@ -46,6 +46,7 @@ utils::globalVariables(c(".",
 #'   (default: FALSE)
 #' @param temp_dir Temporary directory for intermediate files
 #' @param keep_temp Keep temporary files after completion (default: FALSE)
+#' @param backend Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").
 #' @param verbose Print progress messages (default: TRUE)
 #'
 #' @return An `mpaqt_index` object (invisibly)
@@ -128,8 +129,11 @@ mpaqt_index <- function(
     store_gtf = FALSE,
     temp_dir = tempdir(),
     keep_temp = FALSE,
-    verbose = TRUE
+    verbose = TRUE,
+    backend = "cpp"
 ) {
+    backend <- .mpaqt_backend(backend)
+
     # =========================================================================
     # Input Validation and Pathway Detection
     # =========================================================================
@@ -331,7 +335,8 @@ mpaqt_index <- function(
             read_qual = read_qual,
             threads = threads,
             temp_dir = temp_dir,
-            verbose = verbose
+            verbose = verbose,
+            backend = backend
         )
     })
 
@@ -577,6 +582,7 @@ get_polya_biotypes <- function() {
 #' @param read_qual Quality string for simulated reads
 #' @param threads Number of threads
 #' @param temp_dir Temporary directory
+#' @param backend Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").
 #' @param verbose Print progress messages
 #'
 #' @return List with counts and distances data.tables
@@ -590,8 +596,11 @@ process_index_chunk <- function(
     read_qual,
     threads,
     temp_dir,
-    verbose = TRUE
+    verbose = TRUE,
+    backend = "cpp"
 ) {
+    backend <- .mpaqt_backend(backend)
+
     if (verbose) cli::cli_alert("Processing chunk {chunk_id}")
 
     # Create chunk-specific directory
@@ -599,74 +608,118 @@ process_index_chunk <- function(
     dir.create(chunk_dir, showWarnings = FALSE, recursive = TRUE)
     fastq_file <- file.path(chunk_dir, "reads.fastq.gz")
 
-    # Calculate read positions
-    starts <- purrr::map(chunk_dt$tr_len, ~ seq(1, .x - read_length + 1, by = stride))
-    ends <- purrr::map(starts, ~ .x + read_length - 1)
-
-    # Calculate read IDs (0-based for kallisto)
+    # Read-id bookkeeping is shared by both paths below, so it is computed once here rather
+    # than inside the stock block (where it used to live).
     chunk_dt[, cumsum_reads := cumsum(num_reads)]
-    # chunk_dt[, read_id_start := c(0, cumsum_reads[1:(.N - 1)])]
     chunk_dt[, read_id_start := c(0, cumsum_reads[seq_len(.N - 1L)])]
     chunk_dt[, read_id_end := cumsum_reads - 1]
 
-    read_ids <- purrr::pmap(
-        chunk_dt[, .(read_id_start, read_id_end)],
-        ~ seq(.x, .y)
-    )
+    # The compiled simulator supports unit stride.
+    .use_kernel <- .mpaqt_use_cpp(backend) && stride == 1L
+    .sim <- NULL
+    if (.use_kernel) {
+        .sim <- tryCatch(
+            index_simulate_chunk(
+                tr_seq        = chunk_dt$tr_seq,
+                tr_len        = chunk_dt$tr_len,
+                num_reads     = chunk_dt$num_reads,
+                read_id_start = as.numeric(chunk_dt$read_id_start),
+                read_length   = read_length,
+                stride        = stride,
+                fastq_path    = sub("\\.gz$", "", fastq_file),
+                read_qual     = read_qual
+            ),
+            error = function(e) {
+                warning("Compiled index simulation failed, falling back to R: ",
+                        conditionMessage(e), call. = FALSE)
+                NULL
+            }
+        )
+        # A failed kernel may have left a partial .gz; the R path below rewrites it wholesale,
+        # so remove it rather than let a truncated file survive into kallisto.
+        if (is.null(.sim) && file.exists(fastq_file)) unlink(fastq_file)
+    }
 
-    # Build read info table
-    read_info_dt <- data.table::rbindlist(purrr::pmap(
-        list(
-            tr_id = chunk_dt$tr_id,
-            tr_len = chunk_dt$tr_len,
-            start = starts,
-            end = ends,
-            read_id = read_ids
-        ),
-        function(tr_id, tr_len, start, end, read_id) {
-            data.table::data.table(
-                tr_id = tr_id,
-                tr_len = tr_len,
-                start = start,
-                end = end,
-                read_id = read_id
-            )
-        }
-    ))
+    if (!is.null(.sim)) {
+        # The kernel writes uncompressed; point kallisto at what actually exists.
+        fastq_file <- sub("\\.gz$", "", fastq_file)
+        read_info_dt <- data.table::data.table(
+            tr_id   = rep(chunk_dt$tr_id,  chunk_dt$num_reads),
+            tr_len  = rep(chunk_dt$tr_len, chunk_dt$num_reads),
+            start   = .sim$start,
+            end     = .sim$end,
+            read_id = .sim$read_id
+        )
+        read_info_dt[, `:=`(
+            dist_5p = start - 1,
+            dist_3p = tr_len - end
+        )]
+    } else {
 
-    # Calculate distances
-    read_info_dt[, `:=`(
-        dist_5p = start - 1,
-        dist_3p = tr_len - end
-    )]
+        # Calculate read positions
+        starts <- purrr::map(chunk_dt$tr_len, ~ seq(1, .x - read_length + 1, by = stride))
+        ends <- purrr::map(starts, ~ .x + read_length - 1)
 
-    # Extract read sequences
-    chunk_seqs <- unlist(purrr::pmap(
-        list(
-            string = chunk_dt$tr_seq,
-            start = starts,
-            end = ends
-        ),
-        stringr::str_sub
-    ))
 
-    # Create FASTQ file
-    fastq_dt <- data.table::data.table(
-        fa_id = paste0("@", read_info_dt$read_id, "|", read_info_dt$tr_id, "|", read_info_dt$start),
-        read_seq = chunk_seqs,
-        plus = "+",
-        qual = read_qual
-    )
+        read_ids <- purrr::pmap(
+            chunk_dt[, .(read_id_start, read_id_end)],
+            ~ seq(.x, .y)
+        )
 
-    data.table::fwrite(
-        fastq_dt,
-        file = fastq_file,
-        sep = "\n",
-        quote = FALSE,
-        row.names = FALSE,
-        col.names = FALSE,
-        nThread = threads
-    )
+        # Build read info table
+        read_info_dt <- data.table::rbindlist(purrr::pmap(
+            list(
+                tr_id = chunk_dt$tr_id,
+                tr_len = chunk_dt$tr_len,
+                start = starts,
+                end = ends,
+                read_id = read_ids
+            ),
+            function(tr_id, tr_len, start, end, read_id) {
+                data.table::data.table(
+                    tr_id = tr_id,
+                    tr_len = tr_len,
+                    start = start,
+                    end = end,
+                    read_id = read_id
+                )
+            }
+        ))
+
+        # Calculate distances
+        read_info_dt[, `:=`(
+            dist_5p = start - 1,
+            dist_3p = tr_len - end
+        )]
+
+        # Extract read sequences
+        chunk_seqs <- unlist(purrr::pmap(
+            list(
+                string = chunk_dt$tr_seq,
+                start = starts,
+                end = ends
+            ),
+            stringr::str_sub
+        ))
+
+        # Create FASTQ file
+        fastq_dt <- data.table::data.table(
+            fa_id = paste0("@", read_info_dt$read_id, "|", read_info_dt$tr_id, "|", read_info_dt$start),
+            read_seq = chunk_seqs,
+            plus = "+",
+            qual = read_qual
+        )
+
+        data.table::fwrite(
+            fastq_dt,
+            file = fastq_file,
+            sep = "\n",
+            quote = FALSE,
+            row.names = FALSE,
+            col.names = FALSE,
+            nThread = threads
+        )
+    }
 
     # Run kallisto bus
     run_kallisto_bus(

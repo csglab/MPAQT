@@ -16,13 +16,16 @@ knitr::opts_chunk$set(
 
 This article describes the current MPAQT source layout, public R API, S3
 objects, and development workflow. Function signatures and object fields below
-correspond to package version 2.4.0.
+correspond to package version 2.5.1.
 
 ## Repository Layout
 
 ```text
 MPAQT/
 ├── R/                         # Package source
+├── src/                       # Compiled kernels and Rcpp bindings
+├── demo/                      # NeuroDiff and LongBench examples
+├── benchmarks/simulations/    # Simulation code
 ├── tests/testthat/            # Unit and integration tests
 ├── vignettes/                 # Source articles
 ├── man/                       # Generated Rd documentation
@@ -40,6 +43,8 @@ builds that directory and publishes it to the `gh-pages` branch; edit the
 README and vignette sources instead of generated HTML.
 
 ## R Source Organization
+
+`checkpoint.R` validates optional per-call EM checkpoints. `generate-prior.R` computes expression PCs. `count-inferred.R` exports inferred counts. `kernels.R` and `RcppExports.R` provide access to the compiled kernels in `src/`.
 
 Files in `R/` are grouped by responsibility:
 
@@ -207,6 +212,8 @@ and external-tool wrappers rather than invoking system commands directly.
 
 ## Testing
 
+The `testthat` suite covers paired counting, per-call controls, numerical agreement between backends, long-read-only fits, prior generation and inferred counts. The small test fixtures run independently of the MPAQT demo downloads.
+
 The current tests are:
 
 ```text
@@ -214,12 +221,17 @@ tests/testthat/
 ├── helper.R
 ├── test-algo-bias.R
 ├── test-algo-newton.R
+├── test-call-controls.R
+├── test-checkpoint.R
 ├── test-class-counts.R
 ├── test-class-index.R
 ├── test-class-result.R
 ├── test-integration-index.R
 ├── test-integration-quant.R
 ├── test-integration-sample-prep.R
+├── test-kallisto-paired.R
+├── test-long-read-ids.R
+├── test-quantification-251.R
 └── test-validate.R
 ```
 

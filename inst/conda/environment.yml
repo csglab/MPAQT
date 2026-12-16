@@ -14,6 +14,9 @@ channels:
 dependencies:
   # R base
   - r-base>=4.0.0
+  - r-rcpp
+  - cxx-compiler
+  - make
 
   # MPAQT core dependencies (from DESCRIPTION Imports)
   - r-data.table>=1.14.0

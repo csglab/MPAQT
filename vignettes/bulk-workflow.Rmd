@@ -24,6 +24,8 @@ continuous R workflow:
 The second configuration reuses the index and short-read counts created for the
 first, making it easy to compare the two results.
 
+For a complete example with public data, open the [NeuroDiff section of the MPAQT demo](https://csglab.github.io/MPAQT/demo/#bulk).
+
 ## What This Tutorial Produces
 
 By the end, you will have:
@@ -53,8 +55,11 @@ For the short-plus-long-read configuration, you also need a transcript-count
 table produced by Bambu. Its first column contains transcript IDs, and its
 second column contains counts for the sample used here.
 
-Transcript IDs must use the same convention in the GTF, transcriptome FASTA,
-and Bambu table, including version suffixes when present.
+Use the same GTF and transcriptome reference. When reading a count table,
+`mpaqt_prepare_long_reads()` matches exact transcript IDs first. For any
+unmatched IDs the source package removes the GENCODE header fields after
+`|` and the numeric version suffix. It preserves `_PAR_Y`. The MPAQT demo
+aligns the headers before import for compatibility with the Zenodo image.
 
 ## Create or Load the Index
 
@@ -94,6 +99,7 @@ sr_counts <- mpaqt_prepare_short_reads(
     index = index,
     fastq_1 = "data/sample_R1.fastq.gz",
     fastq_2 = "data/sample_R2.fastq.gz",
+    paired = TRUE,
     output_dir = "results/short-read",
     threads = 8L
 )
@@ -101,6 +107,8 @@ sr_counts <- mpaqt_prepare_short_reads(
 
 This step runs kallisto and bustools, returns an `mpaqt_counts_sr` object, and
 saves `results/short-read/mpaqt.short_read.rds` for reuse.
+
+With `paired = TRUE`, MPAQT passes `--paired` to `kallisto bus`. Recreate counts from FASTQ to apply paired counting to older analyses. Loading a saved BUS or RDS retains the original counts. Use `paired = FALSE` for the earlier behavior.
 
 ## Quantify with Short Reads
 
@@ -162,6 +170,12 @@ sr_lr_result <- mpaqt_quant(
 You now have both configurations in separate objects: `sr_result` for short
 reads alone and `sr_lr_result` for short and long reads together.
 
+To quantify long reads alone, omit the short-read counts.
+
+```r
+lr_result <- mpaqt_quant(index = index, lr_counts = lr_counts)
+```
+
 ## Inspect and Save Results
 
 Use the result accessors to inspect the second configuration:
@@ -194,6 +208,17 @@ mpaqt_save_result(
 Each call writes a full `.quant.rds` result and a `.quant.csv` table of TPM
 values. The files can be loaded later with `readRDS()` and
 `data.table::fread()`, respectively.
+
+Use the original index and a named list of short-read or joint fits to save inferred counts.
+
+```r
+mpaqt_save_inferred_counts(
+    results = list(SR = sr_result, joint = sr_lr_result),
+    index = index, output_dir = "results/counts"
+)
+```
+
+CSV files contain rounded counts. The RDS retains unrounded counts and effective library sizes. Each transcript needs positive, finite abundance and expected Fisher information. Long-read-only fits lack the short-read information required for this export.
 
 ## Alternative Input Formats
 
@@ -251,9 +276,9 @@ details.
 
 ## Troubleshooting
 
-**Transcript IDs do not match.** Confirm that the GTF, transcriptome FASTA, and
-count table come from the same reference release and either all retain or all
-remove transcript version suffixes.
+**Transcript IDs do not match.** Confirm that all files use the same
+annotation release. Resolve duplicate transcript rows and supply full IDs
+when several versions of one transcript occur in the index.
 
 **kallisto or bustools is not found.** Check the external tools described in
 the [installation article](installation.html), then restart R if your `PATH`

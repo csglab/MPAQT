@@ -26,6 +26,8 @@ four cumulative configurations:
 Each configuration reuses the objects prepared in the previous sections, so
 the effect of each added source of information can be compared directly.
 
+For a complete analysis of public data, follow the [H146 section of the MPAQT demo](https://csglab.github.io/MPAQT/demo/#single).
+
 ## What This Tutorial Produces
 
 By the end, you will have:
@@ -173,6 +175,13 @@ sr_lr_results <- mpaqt_quant_sc(
 This call reuses the same cluster-level short-read evidence and adds
 transcript-level long-read evidence for each cluster.
 
+For a long-read-only fit, pass a single group’s long-read counts to `mpaqt_postquant()`.
+
+```r
+group <- setdiff(names(lr_list), "all_clusters")[1]
+lr_fit <- mpaqt_postquant(index = index, lr_counts = lr_list[[group]])
+```
+
 ## Add Positional-Bias Correction
 
 For a 3'-biased protocol or observed 3' enrichment, add 3' positional-bias
@@ -194,8 +203,12 @@ For a 5'-biased protocol or observed 5' enrichment, use
 
 ## Add the GTEx Prior
 
+The [H146 section of the MPAQT demo](https://csglab.github.io/MPAQT/demo/#single) estimates the 3′ bias profile on the pooled library, then quantifies H146 cells only. Its `combined_gtex_utr.rds` object combines 200 GTEx v10 expression PCs with 70 UTR features. The example sets `prior_start = 50L`, `k = 5L` and `max_iter = 150L`. The default `k = 1L` refits the model at each eligible iteration.
+
+The following example uses the expression PCs alone.
+
 The GTEx prior table contains transcript expression embeddings derived from
-principal component analysis of GTEx v8 multi-tissue bulk RNA-seq data. Each
+principal component analysis of GTEx v10 multi-tissue bulk RNA-seq data. Each
 row represents one transcript; the `transcript_id` column is followed by 200
 features named `PC1` through `PC200`. MPAQT uses these scores as predictive
 features when fitting its abundance prior.

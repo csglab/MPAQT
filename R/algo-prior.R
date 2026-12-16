@@ -35,8 +35,9 @@ fit_prior_model_gpboost <- function(
     covariate_matrix,
     gene_ids
 ) {
-    # Build design matrix
-    X <- stats::model.matrix(~ ., data = as.data.frame(covariate_matrix))
+    # Numeric features already have missing values replaced by zero. Add the
+    # intercept directly to retain all rows without copying through a data frame.
+    X <- cbind("(Intercept)" = 1, covariate_matrix)
 
     # Fit GP model with gene-level random effects
     gp_model <- gpboost::fitGPModel(
@@ -222,7 +223,12 @@ update_prior_predictions <- function(
     if (method == "gpboost") {
         res <- fit_prior_model_gpboost(
             log_abundances = log(transcript_abundances[expressed_mask]),
-            covariate_matrix = covariate_matrix[expressed_mask, , drop = FALSE],
+            # skip the subset when the mask selects everything. After the EM's Newton
+            # updates every transcript has beta > 0, so expressed_mask is all TRUE in practice
+            # and `[mask, ]` duplicates the full matrix in order to keep the full matrix. When
+            # the mask is genuinely partial the behaviour is unchanged.
+            covariate_matrix = if (all(expressed_mask)) covariate_matrix
+                               else covariate_matrix[expressed_mask, , drop = FALSE],
             gene_ids = expressed_gene_ids
         )
     } else {

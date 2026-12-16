@@ -1,0 +1,31 @@
+name: Attach the MPAQT demo
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag
+        required: true
+        default: v2.5.1
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.repository == 'csglab/MPAQT'
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+      - name: Build the demo from the tagged source
+        run: |
+          test "$TAG" = "v$(awk '/^Version: / {print $2}' DESCRIPTION)"
+          python3 .github/scripts/package_demo.py "$RUNNER_TEMP/demo"
+      - name: Upload or replace the demo ZIP
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$TAG" "$RUNNER_TEMP/demo/mpaqt-demo.zip" --repo "$GITHUB_REPOSITORY" --clobber

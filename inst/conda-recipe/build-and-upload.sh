@@ -54,7 +54,7 @@ if [[ "$MODE" == "--publish-only" ]]; then
 fi
 
 echo "Building conda package ${PKG_NAME} v${VERSION}..."
-conda build . --output-folder ./output
+conda build --no-anaconda-upload --override-channels -c conda-forge -c bioconda -c defaults . --output-folder ./output
 PACKAGE=$(find_package)
 [[ -n "$PACKAGE" ]] || {
     echo "ERROR: No package found in ./output"

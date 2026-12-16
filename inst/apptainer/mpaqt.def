@@ -3,7 +3,7 @@ From: continuumio/miniconda3:latest
 
 %labels
     Author Ali Saberi, Michael Apostolides, Jichen Wang, Hamed S. Najafabadi
-    Version 2.4.0
+    Version 2.5.1
     Variant stable
     Description MPAQT - Multi-Platform Aggregation and Quantification of Transcripts
     org.opencontainers.image.source https://github.com/csglab/MPAQT
@@ -23,7 +23,7 @@ From: continuumio/miniconda3:latest
     /opt/conda/bin/conda env create --solver libmamba -f /opt/environment.yml
 
     # Install mpaqt R package
-    /opt/conda/envs/mpaqt/bin/R CMD INSTALL /opt/mpaqt-source
+    /opt/conda/bin/conda run --no-capture-output -n mpaqt R CMD INSTALL /opt/mpaqt-source
 
     # CLI exposure is intentionally disabled; use the R API.
     # cp /opt/mpaqt-source/inst/bin/mpaqt /opt/conda/envs/mpaqt/bin/mpaqt
@@ -47,7 +47,7 @@ From: continuumio/miniconda3:latest
     R --version | head -1
     kallisto version
     bustools version
-    R --slave -e 'library(mpaqt); stopifnot(as.character(packageVersion("mpaqt")) == "2.4.0"); cat("MPAQT 2.4.0 OK\n")'
+    R --slave -e 'library(mpaqt); stopifnot(as.character(packageVersion("mpaqt")) == "2.5.1"); cat("MPAQT 2.5.1 OK\n")'
     # CLI smoke test disabled; the release exposes only the R API.
     # mpaqt --help | head -5
     test ! -e /opt/conda/envs/mpaqt/bin/mpaqt

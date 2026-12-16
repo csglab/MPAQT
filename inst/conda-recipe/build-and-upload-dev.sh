@@ -62,7 +62,7 @@ cp build.sh "${RECIPE_DIR}/"
 
 # Build the conda package
 echo "Building conda package ${PKG_NAME} v${VERSION}..."
-conda build "${RECIPE_DIR}" --output-folder ./output
+conda build --no-anaconda-upload --override-channels -c conda-forge -c bioconda -c defaults "${RECIPE_DIR}" --output-folder ./output
 PACKAGE=$(find_package)
 [[ -n "$PACKAGE" ]] || {
     echo "ERROR: No package found in ./output"

@@ -19,7 +19,17 @@ index_path <- file.path(output_dir, "toy.mpaqt.idx")
 
 library(mpaqt)
 
-stopifnot(as.character(utils::packageVersion("mpaqt")) == "2.4.0")
+stopifnot(as.character(utils::packageVersion("mpaqt")) == "2.5.1")
+stopifnot(requireNamespace("Rcpp", quietly = TRUE))
+stopifnot(identical(formals(mpaqt_index)$backend, "cpp"))
+stopifnot("mpaqt" %in% names(getLoadedDLLs()))
+routines <- names(getDLLRegisteredRoutines("mpaqt")$.Call)
+required <- c("_mpaqt_index_simulate_chunk", "_mpaqt_mpaqt_estep_prequant",
+              "_mpaqt_post_estep_weighted")
+missing_routines <- setdiff(required, routines)
+if (length(missing_routines)) {
+    stop("Missing registered MPAQT routines: ", paste(missing_routines, collapse = ", "))
+}
 stopifnot(requireNamespace("Biostrings", quietly = TRUE))
 stopifnot(requireNamespace("rtracklayer", quietly = TRUE))
 stopifnot(nzchar(Sys.which("kallisto")))

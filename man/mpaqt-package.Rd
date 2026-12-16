@@ -67,6 +67,8 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Michael Apostolides
+  \item Jichen Wang
   \item Hamed S. Najafabadi [funder]
 }
 

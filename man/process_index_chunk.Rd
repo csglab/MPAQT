@@ -13,7 +13,8 @@ process_index_chunk(
   read_qual,
   threads,
   temp_dir,
-  verbose = TRUE
+  verbose = TRUE,
+  backend = "cpp"
 )
 }
 \arguments{
@@ -34,6 +35,8 @@ process_index_chunk(
 \item{temp_dir}{Temporary directory}
 
 \item{verbose}{Print progress messages}
+
+\item{backend}{Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").}
 }
 \value{
 List with counts and distances data.tables

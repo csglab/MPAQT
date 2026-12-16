@@ -50,7 +50,8 @@ mock_mpaqt_index <- function(n_transcripts = 10, n_ec = 20) {
     p_matrices <- lapply(seq_len(n_transcripts), function(j) {
         n_entries <- sample(3:8, 1)
         data.table::data.table(
-            i = sample(seq_len(n_ec), n_entries),
+            # The compiled kernel requires ascending EC indices per transcript.
+            i = sort(sample(seq_len(n_ec), n_entries)),
             x = runif(n_entries, 0.1, 1),
             dist_5p = runif(n_entries, 0, 100),
             dist_3p = runif(n_entries, 0, 100)

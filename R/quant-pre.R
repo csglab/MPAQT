@@ -15,6 +15,14 @@
 #' @param tolerance Convergence tolerance (default: 1e-1)
 #' @param weight_update_start Iteration to start updating positional weights (default: 20)
 #' @param convergence_start Iteration to start checking convergence (default: 25)
+#' @param backend Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").
+#' @param checkpoint Optional list of two functions scoped to this call.
+#'   `resume(stage, inputs)` returns `NULL` for a new fit or the unchanged
+#'   state captured by `save(stage, state)` after a completed iteration.
+#'   Stages are `"prequant"` and `"postquant"`. The caller manages storage
+#'   and must verify the same index, data, model settings and package version
+#'   before resuming. You may raise `max_iter`. Leave this argument `NULL`
+#'   to run without saving or restoring state.
 #' @param verbose Print progress messages (default: TRUE)
 #'
 #' @return An `mpaqt_prequant` object containing:
@@ -79,8 +87,13 @@ mpaqt_prequant <- function(
     tolerance = 1e-1,
     weight_update_start = 20L,
     convergence_start = 25L,
-    verbose = TRUE
+    verbose = TRUE,
+    backend = "cpp",
+    checkpoint = NULL
 ) {
+    backend <- .mpaqt_backend(backend)
+    .mpaqt_validate_checkpoint(checkpoint)
+
     # Validate inputs
     if (is.character(index)) {
         index <- mpaqt_read_index(index)
@@ -136,7 +149,9 @@ mpaqt_prequant <- function(
         tolerance = tolerance,
         weight_update_start = weight_update_start,
         convergence_start = convergence_start,
-        verbose = verbose
+        verbose = verbose,
+        backend = backend,
+        checkpoint = checkpoint
     )
 
     weights <- result$positional_weights
@@ -257,6 +272,14 @@ run_preliminary_em <- function(
 #' @param tolerance Convergence tolerance
 #' @param weight_update_start Iteration to start updating weights
 #' @param convergence_start Iteration to start checking convergence
+#' @param backend Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").
+#' @param checkpoint Optional list of two functions scoped to this call.
+#'   `resume(stage, inputs)` returns `NULL` for a new fit or the unchanged
+#'   state captured by `save(stage, state)` after a completed iteration.
+#'   Stages are `"prequant"` and `"postquant"`. The caller manages storage
+#'   and must verify the same index, data, model settings and package version
+#'   before resuming. You may raise `max_iter`. Leave this argument `NULL`
+#'   to run without saving or restoring state.
 #' @param verbose Print progress
 #'
 #' @return List with beta, positional_weights, converged, iterations
@@ -272,8 +295,13 @@ run_prequant_em <- function(
     tolerance = 1e-1,
     weight_update_start = 20L,
     convergence_start = 25L,
-    verbose = FALSE
+    verbose = FALSE,
+    backend = "cpp",
+    checkpoint = NULL
 ) {
+    backend <- .mpaqt_backend(backend)
+    .mpaqt_validate_checkpoint(checkpoint)
+
     n_transcripts <- length(index$p_matrices)
     n_ecs <- length(sr_counts)
 
@@ -303,12 +331,57 @@ run_prequant_em <- function(
     # Prepare flattened data for weight optimization (like mpaqt-dev)
     dist_col <- if (bias_type == "3p") "dist_3p" else "dist_5p"
 
-    for (iter in seq_len(max_iter)) {
+    .start_iter <- 1L
+    if (!is.null(checkpoint)) {
+        # Omit the stopping limit so a longer run can continue the same fit.
+        checkpoint_inputs <- list(
+            transcripts = index$transcripts,
+            stage = "prequant", backend = backend, n_transcripts = n_transcripts, n_ecs = n_ecs,
+            sr_counts = sr_counts, positional_weights = positional_weights,
+            bias_type = bias_type, n_bins = n_bins, quantiles = quantiles,
+            tolerance = tolerance, weight_update_start = weight_update_start,
+            convergence_start = convergence_start)
+        state <- .mpaqt_resume(checkpoint, checkpoint_inputs, max_iter)
+        if (!is.null(state)) {
+            beta <- state$beta
+            y <- state$y
+            prior_mean <- state$prior_mean
+            prior_variance <- state$prior_variance
+            prev_ll <- state$prev_ll
+            ll <- state$ll
+            converged <- state$converged
+            positional_weights <- state$positional_weights
+            iter <- state$iter
+            .start_iter <- state$iter + 1L
+        }
+    }
+
+    .k <- .mpaqt_kernel_config(backend)
+    .flat <- NULL
+    if (.k$simat) {
+        .flat <- tryCatch(
+            mpaqt_flatten_pmatrices(index, bias_type, quantiles),
+            error = function(e) {
+                warning("Compiled prequant unavailable (", conditionMessage(e),
+                        "); falling back to R.", call. = FALSE)
+                NULL
+            })
+        if (is.null(.flat)) .k <- list(simat = FALSE, estep = FALSE)
+    }
+
+    if (!converged && .start_iter <= max_iter) for (iter in seq.int(.start_iter, max_iter)) {
         if (verbose) {
             cat(sprintf("\rIteration %3d/%3d |", iter, max_iter))
         }
 
         # E-step: Update transcript abundances
+        if (.k$estep) {
+        .r <- mpaqt_estep_prequant(beta, y, sr_counts, .flat$ptr, .flat$ec, .flat$x,
+                                   .flat$bin, positional_weights, as.integer(iter),
+                                   prior_mean, prior_variance)
+        beta <- .r$beta
+        y <- .r$y
+        } else {
         for (j in seq_len(n_transcripts)) {
             p_data <- index$p_matrices[[j]]
             ec_idx <- p_data$i
@@ -319,7 +392,7 @@ run_prequant_em <- function(
             exp <- y[ec_idx]
 
             # Get positional weights
-            if (iter == 1) {
+            if (iter == 1 || is.null(bin_assignments[[j]])) {
                 # Assign distance bins on first iteration
                 if (dist_col %in% names(p_data)) {
                     distances <- p_data[[dist_col]]
@@ -390,6 +463,7 @@ run_prequant_em <- function(
             beta[j] <- beta[j] + delta
             y[ec_idx] <- y[ec_idx] + probs * weights * delta
         }
+        }
 
         # M-step: Update prior parameters
         positive_beta <- beta[beta > 0]
@@ -419,6 +493,11 @@ run_prequant_em <- function(
             # Build expected count matrix per bin
             # Iterate in alphabetical tr_id order to match mpaqt-dev's
             # merge(distances, tr_abun, by="tr_id") summation order
+            if (.k$simat) {
+            si_mat <- mpaqt_simat_rcpp(.flat$ptr, .flat$ec, .flat$x, .flat$bin,
+                                       as.integer(tr_alpha_order), beta,
+                                       as.integer(n_ecs), as.integer(n_bins))
+            } else {
             si_mat <- matrix(0, nrow = n_ecs, ncol = n_bins)
 
             for (j_ord in seq_len(n_transcripts)) {
@@ -435,6 +514,7 @@ run_prequant_em <- function(
                     }
                 }
             }
+            }
 
             # Optimize weights using L-BFGS-B
             neg_log_lik <- function(log_w, X, obs) {
@@ -442,9 +522,30 @@ run_prequant_em <- function(
                 sum(lambda - obs * log(lambda + 1e-30))
             }
 
+            # Analytic gradient of neg_log_lik with respect to log_w.
+            #
+            # The analytic gradient avoids evaluating the objective twice per bin.
+            # With lambda = X exp(log_w) and
+            #   f = sum_i [ lambda_i - obs_i log(lambda_i + eps) ]
+            # the chain rule through lambda gives
+            #   df/dlog_w_k = sum_i X_ik * exp(log_w_k) * (1 - obs_i / (lambda_i + eps))
+            # which is w * crossprod(X, 1 - obs / (lambda + eps)) -- the standard Poisson-GLM
+            # score, with the extra factor w from differentiating with respect to log_w
+            # rather than w.
+            #
+            # eps MUST match the 1e-30 in neg_log_lik above. If the two disagree, the gradient
+            # is the derivative of a slightly different function and L-BFGS-B's line search
+            # will fight it near lambda = 0.
+            neg_log_lik_grad <- function(log_w, X, obs) {
+                w <- exp(log_w)
+                lambda <- X %*% w
+                as.vector(w * crossprod(X, 1 - obs / (lambda + 1e-30)))
+            }
+
             fit <- stats::optim(
                 par = log(positional_weights),
                 fn = neg_log_lik,
+                gr = neg_log_lik_grad,
                 X = si_mat,
                 obs = sr_counts,
                 method = "L-BFGS-B",
@@ -479,11 +580,19 @@ run_prequant_em <- function(
             if (dll > 0 && dll < tolerance) {
                 converged <- TRUE
                 if (verbose) cat("Converged at iteration", iter, "\n")
-                break
             }
         }
 
         prev_ll <- ll
+        if (!is.null(checkpoint)) {
+            checkpoint$save("prequant", list(
+                stage = "prequant",
+                beta = beta, y = y, prior_mean = prior_mean,
+                prior_variance = prior_variance, prev_ll = prev_ll, ll = ll,
+                converged = converged, positional_weights = positional_weights,
+                iter = iter))
+        }
+        if (converged) break
     }
 
     list(

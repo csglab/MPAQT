@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
 ENV_NAME="mpaqt2"
-PACKAGE_SPEC="r-mpaqt=2.4.0=r43_1"
+PACKAGE_SPEC="r-mpaqt=2.5.1"
 
 require_command conda
 require_command rg
@@ -13,7 +13,7 @@ require_command rg
 case_dir="$(reset_case_dir conda)"
 exec > >(tee "$case_dir/test.log") 2>&1
 
-log "Testing corrected Conda package: $PACKAGE_SPEC"
+log "Testing compiled Conda package: $PACKAGE_SPEC"
 prepare_conda_env_name "$ENV_NAME"
 
 conda create -n "$ENV_NAME" -y \
@@ -27,9 +27,9 @@ conda create -n "$ENV_NAME" -y \
 conda list -n "$ENV_NAME" --show-channel-urls |
     tee "$case_dir/conda-list.txt"
 
-rg -q '^r-mpaqt[[:space:]]+2\.4\.0[[:space:]]+r43_1[[:space:]]+csglab' \
+rg -q '^r-mpaqt[[:space:]]+2\.5\.1[[:space:]]+[^[:space:]]+[[:space:]]+csglab([/[:space:]]|$)' \
     "$case_dir/conda-list.txt" ||
-    fail "installed r-mpaqt is not csglab build 2.4.0 r43_1"
+    fail "installed r-mpaqt is not csglab version 2.5.1"
 
 create_toy_reference "$case_dir"
 

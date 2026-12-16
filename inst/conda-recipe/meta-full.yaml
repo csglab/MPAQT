@@ -1,18 +1,22 @@
 package:
   name: r-mpaqt-full
-  version: "2.4.0"
+  version: "2.5.1"
 
 source:
   git_url: https://github.com/csglab/MPAQT.git
-  git_rev: v2.4.0
+  git_rev: v2.5.1
 
 build:
   number: 0
-  noarch: generic
 
 requirements:
+  build:
+    - {{ compiler('cxx') }}
+    - make
+    - git
   host:
     - r-base >=4.0.0
+    - r-rcpp
     - r-data.table >=1.14.0
     - r-matrix
     - r-lme4
@@ -24,7 +28,8 @@ requirements:
     # CLI-only dependency; disabled while the CLI remains unsupported.
     # - r-optparse
   run:
-    - r-base >=4.0.0
+    - {{ pin_compatible('r-base', max_pin='x.x') }}
+    - r-rcpp
     - r-data.table >=1.14.0
     - r-matrix
     - r-lme4
@@ -54,8 +59,8 @@ requirements:
 
 test:
   commands:
-    - R -e "library(mpaqt)"
-    - R -e "stopifnot(as.character(packageVersion('mpaqt')) == '2.4.0')"
+    - Rscript --vanilla -e "library(mpaqt); stopifnot(requireNamespace('Rcpp', quietly=TRUE), mpaqt:::mpaqt_count_nonincreasing_ec(c(0L,2L), c(2L,1L)) == 1)"
+    - R -e "stopifnot(as.character(packageVersion('mpaqt')) == '2.5.1')"
     - R -e "stopifnot(requireNamespace('Biostrings', quietly = TRUE))"
     - R -e "stopifnot(requireNamespace('rtracklayer', quietly = TRUE))"
     # CLI smoke test disabled; the release exposes only the R API.

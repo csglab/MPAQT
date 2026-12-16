@@ -20,7 +20,7 @@ knitr::opts_chunk$set(
 MPAQT integrates short-read equivalence-class counts with optional long-read
 transcript counts, positional-bias weights, UMI normalization, and
 transcript-level priors. This article describes the algorithm implemented in
-package version 2.4.0.
+package version 2.5.1. A long-read-only fit uses `lr_counts` without short-read equivalence classes. See the [simulation code](https://github.com/csglab/MPAQT/tree/main/benchmarks/simulations/) to generate paired short reads and long-read counts from the same expression profile.
 
 The internal function is named `run_em_algorithm()`, but the implementation is
 not a classical EM routine that materializes an E-step assignment matrix.
@@ -163,6 +163,8 @@ participate in the GLM fit and in the diagnostic likelihood described below.
 
 ## Prior Specifications
 
+The `k` argument sets the interval between fitted-prior updates. With `prior_start = 50L` and `k = 5L` the scheduled updates start at 50, 55 and 60. The default is `k = 1L`. The source package also accepts `prior_update_interval` in place of `k`. Supply only one of these arguments. The MPAQT demo uses `k` with the Zenodo image. Use `backend = "cpp"` or `backend = "R"` to select the implementation for a call.
+
 `prior_model` accepts the following forms:
 
 | Value | Implemented prior mean behavior |
@@ -173,8 +175,7 @@ participate in the GLM fit and in the diagnostic likelihood described below.
 | data frame/data table | Requires `transcript_id`; remaining columns are GPBoost covariates |
 | list with `mean` | Uses a full-length or transcript-named custom mean vector |
 
-For a data-frame prior, transcript versions are trimmed when matching the
-covariate table to the index. Beginning at `prior_start`, GPBoost is fitted
+For a data-frame prior, MPAQT trims transcript version suffixes before matching the covariate table to the index. At scheduled updates, GPBoost is fitted
 after calculation of the diagnostic likelihood and after the convergence
 check. Its predictions and variance therefore affect the next iteration.
 
@@ -309,6 +310,8 @@ Use `abundances(result)` and `tpm(result)` to keep these values distinct. The
 also stores the million-scaled values in `normalized_counts`; `"tpm"` and
 `"none"` retain raw abundances in that field.
 
+For short-read and joint fits, `mpaqt_save_inferred_counts()` uses expected Fisher information to reconstruct transcript counts. The prior precision is excluded.
+
 ## Defaults by Entry Point
 
 | Parameter | `mpaqt_quant()` | `mpaqt_prequant()` | `mpaqt_postquant()` | `mpaqt_quant_sc()` |
@@ -318,6 +321,8 @@ also stores the million-scaled values in `normalized_counts`; `"tpm"` and
 | `n_bins` | 50 | 50 | from prequant | 50 |
 | `weight_update_start` | internal prequant default | 20 | not applicable | internal prequant default |
 | `prior_start` | 25 | not applicable | 50 | 50 |
+| `k` | `1L` | not applicable | `1L` | `1L` |
+| `backend` | `"cpp"` | `"cpp"` | `"cpp"` | `"cpp"` |
 | `convergence_start` | 25 | 25 | 25 | 25 |
 | `do_umi_correction` | `FALSE` | not applicable | `FALSE` | `TRUE` |
 | `umi_correction_timing` | `"post"` | not applicable | `"post"` | `"post"` |

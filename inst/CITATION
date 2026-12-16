@@ -1,17 +1,25 @@
 bibentry(
-  bibtype  = "Article",
-  title    = "Accurate isoform quantification by joint short-and long-read RNA-sequencing",
-  author   = c(
-    person("Michael", "Apostolides"),
-    person("Byungwook", "Choi"),
-    person("Albertas", "Navickas"),
-    person("Ali", "Saberi"),
-    person("Lisa M.", "Soto"),
-    person("Hani", "Goodarzi"),
-    person("Hamed S.", "Najafabadi")
+  bibtype = "Article",
+  title = "Accurate isoform quantification in bulk and single-cell RNA-seq by integrating multi-platform sequencing data and sequence-to-expression models",
+  author = c(
+    person("M.", "Apostolides"),
+    person("J.", "Wang"),
+    person("A.", "Saberi"),
+    person("B.", "Choi"),
+    person("T.", "Mittmann"),
+    person("A.", "Poursina"),
+    person("A.", "Mikaeili Namini"),
+    person("D.", "Salehi"),
+    person("G.", "Perron"),
+    person("A.", "Navickas"),
+    person("L. M.", "Soto"),
+    person("A.", "Sababi"),
+    person("H.", "Goodarzi"),
+    person("H. S.", "Najafabadi")
   ),
-  journal  = "bioRxiv",
-  year     = "2024",
-  doi      = "10.1101/2024.07.11.603067",
-  url      = "https://doi.org/10.1101/2024.07.11.603067"
+  journal = "bioRxiv",
+  year = "2026",
+  note = "Preprint, version 2, 30 September 2026",
+  doi = "10.1101/2024.07.11.603067",
+  url = "https://www.biorxiv.org/content/10.1101/2024.07.11.603067v2"
 )

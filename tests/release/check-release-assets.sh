@@ -32,6 +32,11 @@ assert_conda_run_dependency() {
     fi
 }
 
+rg -q 'gh release upload .*mpaqt-demo\.zip".* --clobber([[:space:]]|$)' .github/workflows/demo-release.yml ||
+    fail "re-running the demo upload must replace the demo ZIP"
+rg -Fq 'python3 .github/scripts/package_demo.py docs/demo' .github/workflows/pkgdown.yml ||
+    fail "the website build must include the demo and download"
+
 # The unfinished CLI remains archived in the R package, but release artifacts
 # must not install it on PATH or advertise it as a supported interface.
 [[ -f inst/bin/mpaqt ]] || fail "inst/bin/mpaqt must remain preserved"
@@ -77,6 +82,13 @@ for recipe in \
     inst/conda-recipe/meta-full.yaml \
     inst/conda-recipe/meta-dev.yaml
 do
+    if rg -q '^  noarch:' "$recipe"; then
+        fail "$recipe must produce a platform-specific package for the compiled code"
+    fi
+    rg -Fq "compiler('cxx')" "$recipe" || fail "$recipe needs a C++ compiler"
+    awk '/^  host:/{host=1; next} /^  run:/{host=0} host && $2=="r-rcpp"{ok=1} END{exit !ok}' "$recipe" ||
+        fail "$recipe needs r-rcpp at build time"
+    assert_conda_run_dependency "$recipe" r-rcpp
     assert_conda_run_dependency "$recipe" bioconductor-biostrings
     assert_conda_run_dependency "$recipe" bioconductor-rtracklayer
 done

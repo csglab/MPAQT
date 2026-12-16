@@ -4,7 +4,7 @@
 #' Quantify Transcript Abundances
 #'
 #' Main entry point for MPAQT transcript quantification. Estimates transcript
-#' abundances from short-read (required) and long-read (optional) RNA-seq data
+#' abundances from short-read, long-read, or joint RNA-seq data
 #' using an EM algorithm with optional positional bias correction and prior
 #' integration.
 #'
@@ -13,7 +13,7 @@
 #' \deqn{maximize L(\beta) = L_{SR}(\beta) + L_{LR}(\beta) - R(\beta)}
 #'
 #' Where:
-#' - \eqn{L_{SR}(\beta)}: Short-read Poisson likelihood
+#' - \eqn{L_{SR}(\beta)}: Short-read Poisson likelihood (if available)
 #' - \eqn{L_{LR}(\beta)}: Long-read Poisson likelihood (if available)
 #' - \eqn{R(\beta)}: L2 regularization penalty on log scale
 #'
@@ -29,16 +29,17 @@
 #'
 #' @param index An `mpaqt_index` object or path to index RDS file
 #' @param sr_counts An `mpaqt_counts_sr` object or path to short-read counts
+#'   (optional when long-read counts are provided)
 #' @param lr_counts An `mpaqt_counts_lr` object or path to long-read counts
 #'   (optional)
 #' @param positional_bias Type of positional bias correction: NULL (none),
-#'   "3p" (3' bias), or "5p" (5' bias). Default is NULL.
+#'   "3p" (3' bias), or "5p" (5' bias). Default is NULL. Ignored without short reads.
 #' @param n_bins Number of distance bins for bias correction (default: 50)
 #' @param prior_model Prior specification: NULL (none), "shrinkage",
 #'   "long_read", or a custom list. See Details.
 #' @param do_umi_correction Normalize each transcript P matrix so its `x` values
 #'   sum to 1 before post-quantification. This is mainly intended for UMI-based
-#'   single-cell data.
+#'   single-cell data. Ignored without short reads.
 #' @param umi_correction_timing When `do_umi_correction = TRUE` and positional
 #'   weights are used, normalize transcript probabilities either before applying
 #'   positional weights (`"pre"`) or after weighting (`"post"`, default).
@@ -50,7 +51,21 @@
 #'   (default: 25)
 #' @param convergence_start Iteration to start checking convergence
 #'   (default: 25)
-#' @param compute_uncertainty Compute uncertainty estimates (default: FALSE)
+#' @param compute_uncertainty Compute uncertainty estimates when short reads are
+#'   available (default: FALSE)
+#' @param k Positive integer giving the number of iterations between prior
+#'   updates, starting at `prior_start`. The default is `1L`. Increasing this
+#'   interval reduces computation and can change estimates. Ignored without a fitted prior.
+#' @param prior_update_interval Descriptive alternative to `k`. Supply either
+#'   argument. The demo image uses `k`.
+#' @param backend Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").
+#' @param checkpoint Optional list of two functions scoped to this call.
+#'   `resume(stage, inputs)` returns `NULL` for a new fit or the unchanged
+#'   state captured by `save(stage, state)` after a completed iteration.
+#'   Stages are `"prequant"` and `"postquant"`. The caller manages storage
+#'   and must verify the same index, data, model settings and package version
+#'   before resuming. You may raise `max_iter`. Leave this argument `NULL`
+#'   to run without saving or restoring state.
 #' @param verbose Print progress messages (default: TRUE)
 #'
 #' @return An `mpaqt_quant_result` object containing:
@@ -59,7 +74,7 @@
 #'   - `log_likelihood`: Final log-likelihood
 #'   - `converged`: Whether algorithm converged
 #'   - `iterations`: Number of iterations run
-#'   - `fitted_values`: Expected EC counts
+#'   - `fitted_values`: Expected EC counts (empty without short reads)
 #'   - `prior_variance`: Prior variance (sigma^2)
 #'   - `positional_weights`: Positional bias weights (if used)
 #'   - `lr_coverage_probs`: Long-read coverage probabilities (if used)
@@ -107,7 +122,7 @@
 #' }
 mpaqt_quant <- function(
     index,
-    sr_counts,
+    sr_counts = NULL,
     lr_counts = NULL,
     positional_bias = NULL,
     n_bins = 50L,
@@ -120,8 +135,20 @@ mpaqt_quant <- function(
     prior_start = 25L,
     convergence_start = 25L,
     compute_uncertainty = FALSE,
-    verbose = TRUE
+    verbose = TRUE,
+    k = 1L,
+    backend = "cpp",
+    prior_update_interval = NULL,
+    checkpoint = NULL
 ) {
+    backend <- .mpaqt_backend(backend)
+    .mpaqt_validate_checkpoint(checkpoint)
+    if (!is.null(prior_update_interval)) {
+        if (!missing(k)) stop("Supply only one of k and prior_update_interval.", call. = FALSE)
+        k <- prior_update_interval
+    }
+    k <- .mpaqt_k(k)
+
     # Load inputs if paths provided
     if (is.character(index)) {
         index <- mpaqt_read_index(index)
@@ -131,7 +158,9 @@ mpaqt_quant <- function(
     if (is.character(sr_counts)) {
         sr_counts <- mpaqt_read_short_read_counts(sr_counts)
     }
-    validate_mpaqt_counts_sr(sr_counts)
+    if (!is.null(sr_counts)) {
+        validate_mpaqt_counts_sr(sr_counts)
+    }
 
     if (!is.null(lr_counts) && is.character(lr_counts)) {
         lr_counts <- mpaqt_read_long_read_counts(lr_counts)
@@ -139,7 +168,7 @@ mpaqt_quant <- function(
 
     # Run pre-quantification if bias correction requested
     prequant <- NULL
-    if (!is.null(positional_bias)) {
+    if (!is.null(sr_counts) && !is.null(positional_bias)) {
         validate_bias_type(positional_bias)
 
         prequant <- mpaqt_prequant(
@@ -147,7 +176,9 @@ mpaqt_quant <- function(
             sr_counts = sr_counts,
             positional_bias = positional_bias,
             n_bins = n_bins,
-            verbose = verbose
+            verbose = verbose,
+            backend = backend,
+            checkpoint = checkpoint
         )
     }
 
@@ -166,7 +197,10 @@ mpaqt_quant <- function(
         prior_start = prior_start,
         convergence_start = convergence_start,
         compute_uncertainty = compute_uncertainty,
-        verbose = verbose
+        verbose = verbose,
+        k = k,
+        backend = backend,
+        checkpoint = checkpoint
     )
 
     result
@@ -188,7 +222,7 @@ mpaqt_quant <- function(
 #' @seealso [mpaqt_quant()] for the main quantification function
 mpaqt_quant_bulk <- function(
     index,
-    sr_counts,
+    sr_counts = NULL,
     lr_counts = NULL,
     positional_bias = NULL,
     n_bins = 50L,
@@ -197,8 +231,20 @@ mpaqt_quant_bulk <- function(
     tolerance = 1e-4,
     prior_start = 25L,
     convergence_start = 25L,
-    verbose = TRUE
+    verbose = TRUE,
+    k = 1L,
+    backend = "cpp",
+    prior_update_interval = NULL,
+    checkpoint = NULL
 ) {
+    backend <- .mpaqt_backend(backend)
+    .mpaqt_validate_checkpoint(checkpoint)
+    if (!is.null(prior_update_interval)) {
+        if (!missing(k)) stop("Supply only one of k and prior_update_interval.", call. = FALSE)
+        k <- prior_update_interval
+    }
+    k <- .mpaqt_k(k)
+
     # Handle legacy 'prior' parameter
     prior_model <- NULL
     if (!is.null(prior)) {
@@ -222,7 +268,10 @@ mpaqt_quant_bulk <- function(
         prior_start = prior_start,
         convergence_start = convergence_start,
         compute_uncertainty = FALSE,
-        verbose = verbose
+        verbose = verbose,
+        k = k,
+        backend = backend,
+        checkpoint = checkpoint
     )
 }
 
@@ -233,8 +282,12 @@ mpaqt_quant_bulk <- function(
 #' of quantification results.
 #'
 #' @inheritParams mpaqt_quant
+#' @param checkpoint As in [mpaqt_quant()]. Shared weights use the stage
+#'   `"prequant"`. Each cluster uses its own `"postquant/<cluster>"` stage.
+#'   Treat stage names as keys and use separate storage for each dataset.
 #' @param sr_counts_list Named list of `mpaqt_counts_sr` objects, one per
-#'   cluster (as returned by [mpaqt_prepare_short_reads_sc()])
+#'   cluster (as returned by [mpaqt_prepare_short_reads_sc()]); optional when
+#'   long-read counts are provided
 #' @param lr_counts_list Named list of `mpaqt_counts_lr` objects, one per
 #'   cluster (optional, as returned by [mpaqt_prepare_long_reads_sc()])
 #'
@@ -267,7 +320,7 @@ mpaqt_quant_bulk <- function(
 #' }
 mpaqt_quant_sc <- function(
     index,
-    sr_counts_list,
+    sr_counts_list = NULL,
     lr_counts_list = NULL,
     positional_bias = NULL,
     n_bins = 50L,
@@ -278,8 +331,20 @@ mpaqt_quant_sc <- function(
     tolerance = 1e-4,
     prior_start = 50L,
     convergence_start = 25L,
-    verbose = TRUE
+    verbose = TRUE,
+    k = 1L,
+    backend = "cpp",
+    prior_update_interval = NULL,
+    checkpoint = NULL
 ) {
+    backend <- .mpaqt_backend(backend)
+    .mpaqt_validate_checkpoint(checkpoint)
+    if (!is.null(prior_update_interval)) {
+        if (!missing(k)) stop("Supply only one of k and prior_update_interval.", call. = FALSE)
+        k <- prior_update_interval
+    }
+    k <- .mpaqt_k(k)
+
     # Load index if path provided
     if (is.character(index)) {
         index <- mpaqt_read_index(index)
@@ -287,13 +352,30 @@ mpaqt_quant_sc <- function(
     validate_mpaqt_index(index)
 
     # Validate inputs
-    if (!is.list(sr_counts_list)) {
-        cli::cli_abort("sr_counts_list must be a named list of mpaqt_counts_sr objects")
+    if (!is.null(sr_counts_list)) {
+        if (!is.list(sr_counts_list)) {
+            cli::cli_abort("sr_counts_list must be a named list of mpaqt_counts_sr objects")
+        }
+
+        cluster_ids <- names(sr_counts_list)
+        if (is.null(cluster_ids)) {
+            cli::cli_abort("sr_counts_list must be a named list")
+        }
+    } else {
+        if (!is.list(lr_counts_list) || length(lr_counts_list) == 0L) {
+            cli::cli_abort("lr_counts_list must be a named list of mpaqt_counts_lr objects")
+        }
+
+        cluster_ids <- names(lr_counts_list)
+        if (is.null(cluster_ids) || anyNA(cluster_ids) ||
+            any(!nzchar(cluster_ids)) || anyDuplicated(cluster_ids)) {
+            cli::cli_abort("lr_counts_list must have unique, non-empty cluster names")
+        }
     }
 
-    cluster_ids <- names(sr_counts_list)
-    if (is.null(cluster_ids)) {
-        cli::cli_abort("sr_counts_list must be a named list")
+    if (!is.null(checkpoint) && (anyNA(cluster_ids) || any(!nzchar(cluster_ids)) ||
+                                 anyDuplicated(cluster_ids))) {
+        stop("Checkpoints require distinct, nonempty cluster names.", call. = FALSE)
     }
 
     cli::cli_h1("MPAQT Single-Cell Quantification")
@@ -302,7 +384,7 @@ mpaqt_quant_sc <- function(
     # Run pre-quantification once if bias correction requested
     # Use the "all_clusters" combined counts for better weight estimation
     prequant <- NULL
-    if (!is.null(positional_bias)) {
+    if (!is.null(sr_counts_list) && !is.null(positional_bias)) {
         validate_bias_type(positional_bias)
 
         # Use combined counts if available
@@ -319,7 +401,9 @@ mpaqt_quant_sc <- function(
             sr_counts = combined_sr,
             positional_bias = positional_bias,
             n_bins = n_bins,
-            verbose = verbose
+            verbose = verbose,
+            backend = backend,
+            checkpoint = checkpoint
         )
     }
 
@@ -346,7 +430,10 @@ mpaqt_quant_sc <- function(
             prior_start = prior_start,
             convergence_start = convergence_start,
             compute_uncertainty = FALSE,
-            verbose = verbose
+            verbose = verbose,
+            k = k,
+            backend = backend,
+            checkpoint = .mpaqt_cluster_checkpoint(checkpoint, cluster)
         )
 
         results[[cluster]] <- result
@@ -417,7 +504,7 @@ mpaqt_save_result <- function(
 
 #' Save Single-Cell Quantification Results
 #'
-#' Save all cluster results and a combined TPM matrix.
+#' Save all cluster results and a combined TPM matrix with one column per cluster.
 #'
 #' @param results Named list of mpaqt_quant_result objects
 #' @param output_dir Output directory
@@ -429,8 +516,14 @@ mpaqt_save_result <- function(
 mpaqt_save_result_sc <- function(results, output_dir, prefix = "mpaqt") {
     validate_output_dir(output_dir)
 
+    clusters <- names(results)
+    if (is.null(clusters) || anyNA(clusters) || any(!nzchar(clusters)) ||
+        anyDuplicated(clusters) || "transcript_id" %in% clusters) {
+        cli::cli_abort("Provide distinct, nonempty cluster names other than 'transcript_id'.")
+    }
+
     # Save individual cluster results
-    for (cluster in names(results)) {
+    for (cluster in clusters) {
         cluster_prefix <- paste0(prefix, ".", cluster)
         mpaqt_save_result(
             results[[cluster]],
@@ -440,7 +533,7 @@ mpaqt_save_result_sc <- function(results, output_dir, prefix = "mpaqt") {
     }
 
     # Create combined TPM matrix
-    combined <- do.call(combine_quant_results, results)
+    combined <- do.call(combine_quant_results, c(unname(results), list(sample_names = clusters)))
     combined_file <- file.path(output_dir, paste0(prefix, ".combined.csv"))
     data.table::fwrite(combined, combined_file)
 

@@ -15,7 +15,9 @@ run_prequant_em(
   tolerance = 0.1,
   weight_update_start = 20L,
   convergence_start = 25L,
-  verbose = FALSE
+  verbose = FALSE,
+  backend = "cpp",
+  checkpoint = NULL
 )
 }
 \arguments{
@@ -40,6 +42,16 @@ run_prequant_em(
 \item{convergence_start}{Iteration to start checking convergence}
 
 \item{verbose}{Print progress}
+
+\item{backend}{Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").}
+
+\item{checkpoint}{Optional list of two functions scoped to this call.
+\code{resume(stage, inputs)} returns \code{NULL} for a new fit or the unchanged
+state captured by \code{save(stage, state)} after a completed iteration.
+Stages are \code{"prequant"} and \code{"postquant"}. The caller manages storage
+and must verify the same index, data, model settings and package version
+before resuming. You may raise \code{max_iter}. Leave this argument \code{NULL}
+to run without saving or restoring state.}
 }
 \value{
 List with beta, positional_weights, converged, iterations

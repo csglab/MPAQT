@@ -18,7 +18,8 @@ mpaqt_index(
   store_gtf = FALSE,
   temp_dir = tempdir(),
   keep_temp = FALSE,
-  verbose = TRUE
+  verbose = TRUE,
+  backend = "cpp"
 )
 }
 \arguments{
@@ -55,6 +56,8 @@ workflows (default: FALSE)}
 \item{keep_temp}{Keep temporary files after completion (default: FALSE)}
 
 \item{verbose}{Print progress messages (default: TRUE)}
+
+\item{backend}{Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").}
 }
 \value{
 An \code{mpaqt_index} object (invisibly)

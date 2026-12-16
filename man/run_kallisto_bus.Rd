@@ -10,9 +10,7 @@ run_kallisto_bus(
   output_dir,
   threads = 1,
   technology = "bulk",
-  single_end = FALSE,
-  fragment_length = NULL,
-  fragment_sd = NULL
+  paired = FALSE
 )
 }
 \arguments{
@@ -26,11 +24,9 @@ run_kallisto_bus(
 
 \item{technology}{Technology string (e.g., "bulk", "10xv3")}
 
-\item{single_end}{Logical; single-end mode}
-
-\item{fragment_length}{Fragment length for single-end (optional)}
-
-\item{fragment_sd}{Fragment length SD for single-end (optional)}
+\item{paired}{Logical; pass \code{--paired} so that the two FASTQ files are read as
+mates of one fragment. Only valid for bulk data. Without it, \verb{kallisto bus}
+pseudoaligns every mate as an independent single-end read.}
 }
 \value{
 Invisible output directory path

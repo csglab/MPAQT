@@ -6,7 +6,7 @@
 \usage{
 mpaqt_quant_sc(
   index,
-  sr_counts_list,
+  sr_counts_list = NULL,
   lr_counts_list = NULL,
   positional_bias = NULL,
   n_bins = 50L,
@@ -17,20 +17,25 @@ mpaqt_quant_sc(
   tolerance = 1e-04,
   prior_start = 50L,
   convergence_start = 25L,
-  verbose = TRUE
+  verbose = TRUE,
+  k = 1L,
+  backend = "cpp",
+  prior_update_interval = NULL,
+  checkpoint = NULL
 )
 }
 \arguments{
 \item{index}{An \code{mpaqt_index} object or path to index RDS file}
 
 \item{sr_counts_list}{Named list of \code{mpaqt_counts_sr} objects, one per
-cluster (as returned by \code{\link[=mpaqt_prepare_short_reads_sc]{mpaqt_prepare_short_reads_sc()}})}
+cluster (as returned by \code{\link[=mpaqt_prepare_short_reads_sc]{mpaqt_prepare_short_reads_sc()}}); optional when
+long-read counts are provided}
 
 \item{lr_counts_list}{Named list of \code{mpaqt_counts_lr} objects, one per
 cluster (optional, as returned by \code{\link[=mpaqt_prepare_long_reads_sc]{mpaqt_prepare_long_reads_sc()}})}
 
 \item{positional_bias}{Type of positional bias correction: NULL (none),
-"3p" (3' bias), or "5p" (5' bias). Default is NULL.}
+"3p" (3' bias), or "5p" (5' bias). Default is NULL. Ignored without short reads.}
 
 \item{n_bins}{Number of distance bins for bias correction (default: 50)}
 
@@ -39,7 +44,7 @@ cluster (optional, as returned by \code{\link[=mpaqt_prepare_long_reads_sc]{mpaq
 
 \item{do_umi_correction}{Normalize each transcript P matrix so its \code{x} values
 sum to 1 before post-quantification. This is mainly intended for UMI-based
-single-cell data.}
+single-cell data. Ignored without short reads.}
 
 \item{umi_correction_timing}{When \code{do_umi_correction = TRUE} and positional
 weights are used, normalize transcript probabilities either before applying
@@ -57,6 +62,19 @@ positional weights (\code{"pre"}) or after weighting (\code{"post"}, default).}
 (default: 25)}
 
 \item{verbose}{Print progress messages (default: TRUE)}
+
+\item{k}{Positive integer giving the number of iterations between prior
+updates, starting at \code{prior_start}. The default is \code{1L}. Increasing this
+interval reduces computation and can change estimates. Ignored without a fitted prior.}
+
+\item{backend}{Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").}
+
+\item{prior_update_interval}{Descriptive alternative to \code{k}. Supply either
+argument. The demo image uses \code{k}.}
+
+\item{checkpoint}{As in \code{\link[=mpaqt_quant]{mpaqt_quant()}}. Shared weights use the stage
+\code{"prequant"}. Each cluster uses its own \code{"postquant/<cluster>"} stage.
+Treat stage names as keys and use separate storage for each dataset.}
 }
 \value{
 Named list of \code{mpaqt_quant_result} objects, one per cluster

@@ -6,7 +6,7 @@
 \usage{
 mpaqt_quant_bulk(
   index,
-  sr_counts,
+  sr_counts = NULL,
   lr_counts = NULL,
   positional_bias = NULL,
   n_bins = 50L,
@@ -15,19 +15,24 @@ mpaqt_quant_bulk(
   tolerance = 1e-04,
   prior_start = 25L,
   convergence_start = 25L,
-  verbose = TRUE
+  verbose = TRUE,
+  k = 1L,
+  backend = "cpp",
+  prior_update_interval = NULL,
+  checkpoint = NULL
 )
 }
 \arguments{
 \item{index}{An \code{mpaqt_index} object or path to index RDS file}
 
-\item{sr_counts}{An \code{mpaqt_counts_sr} object or path to short-read counts}
+\item{sr_counts}{An \code{mpaqt_counts_sr} object or path to short-read counts
+(optional when long-read counts are provided)}
 
 \item{lr_counts}{An \code{mpaqt_counts_lr} object or path to long-read counts
 (optional)}
 
 \item{positional_bias}{Type of positional bias correction: NULL (none),
-"3p" (3' bias), or "5p" (5' bias). Default is NULL.}
+"3p" (3' bias), or "5p" (5' bias). Default is NULL. Ignored without short reads.}
 
 \item{n_bins}{Number of distance bins for bias correction (default: 50)}
 
@@ -46,6 +51,23 @@ for mixed-effects prior integration (deprecated, use prior_model)}
 (default: 25)}
 
 \item{verbose}{Print progress messages (default: TRUE)}
+
+\item{k}{Positive integer giving the number of iterations between prior
+updates, starting at \code{prior_start}. The default is \code{1L}. Increasing this
+interval reduces computation and can change estimates. Ignored without a fitted prior.}
+
+\item{backend}{Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").}
+
+\item{prior_update_interval}{Descriptive alternative to \code{k}. Supply either
+argument. The demo image uses \code{k}.}
+
+\item{checkpoint}{Optional list of two functions scoped to this call.
+\code{resume(stage, inputs)} returns \code{NULL} for a new fit or the unchanged
+state captured by \code{save(stage, state)} after a completed iteration.
+Stages are \code{"prequant"} and \code{"postquant"}. The caller manages storage
+and must verify the same index, data, model settings and package version
+before resuming. You may raise \code{max_iter}. Leave this argument \code{NULL}
+to run without saving or restoring state.}
 }
 \value{
 An \code{mpaqt_quant_result} object

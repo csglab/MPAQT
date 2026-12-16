@@ -11,7 +11,7 @@ COPY mpaqt-source /build/mpaqt-source
 # Installing standalone mamba can break resolution of older Bioconda builds.
 RUN conda env create --solver libmamba -f environment.yml && \
     # Install mpaqt R package
-    /opt/conda/envs/mpaqt/bin/R CMD INSTALL /build/mpaqt-source && \
+    /opt/conda/bin/conda run --no-capture-output -n mpaqt R CMD INSTALL /build/mpaqt-source && \
     # CLI exposure is intentionally disabled; use the R API.
     # cp /build/mpaqt-source/inst/bin/mpaqt /opt/conda/envs/mpaqt/bin/mpaqt && \
     # chmod +x /opt/conda/envs/mpaqt/bin/mpaqt && \
@@ -26,7 +26,7 @@ RUN conda env create --solver libmamba -f environment.yml && \
 FROM debian:bookworm-slim
 
 LABEL maintainer="Ali Saberi, Michael Apostolides, Jichen Wang, Hamed S. Najafabadi"
-LABEL version="2.4.0"
+LABEL version="2.5.1"
 LABEL variant="stable"
 LABEL description="MPAQT - Multi-Platform Aggregation and Quantification of Transcripts"
 LABEL org.opencontainers.image.source="https://github.com/csglab/MPAQT"

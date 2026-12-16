@@ -6,7 +6,7 @@
 \usage{
 mpaqt_postquant(
   index,
-  sr_counts,
+  sr_counts = NULL,
   lr_counts = NULL,
   prequant = NULL,
   prior_model = NULL,
@@ -18,13 +18,18 @@ mpaqt_postquant(
   prior_start = 50L,
   convergence_start = 25L,
   compute_uncertainty = FALSE,
-  verbose = TRUE
+  verbose = TRUE,
+  k = 1L,
+  backend = "cpp",
+  prior_update_interval = NULL,
+  checkpoint = NULL
 )
 }
 \arguments{
 \item{index}{An \code{mpaqt_index} object}
 
-\item{sr_counts}{An \code{mpaqt_counts_sr} object with short-read EC counts}
+\item{sr_counts}{An \code{mpaqt_counts_sr} object with short-read EC counts
+(optional when long-read counts are provided)}
 
 \item{lr_counts}{An \code{mpaqt_counts_lr} object with long-read counts (optional)}
 
@@ -35,7 +40,7 @@ mpaqt_postquant(
 
 \item{do_umi_correction}{Normalize each transcript P matrix so its \code{x} values
 sum to 1 before running EM. This is mainly intended for UMI-based
-single-cell data.}
+single-cell data. Ignored without short reads.}
 
 \item{umi_correction_timing}{When \code{do_umi_correction = TRUE} and positional
 weights are used, normalize transcript probabilities either before applying
@@ -47,13 +52,31 @@ positional weights (\code{"pre"}) or after weighting (\code{"post"}, default).}
 
 \item{tolerance}{Convergence tolerance (default: 1e-4)}
 
-\item{prior_start}{Iteration to start using prior (default: 25)}
+\item{prior_start}{Iteration to start using prior (default: 50)}
 
 \item{convergence_start}{Iteration to start checking convergence (default: 25)}
 
-\item{compute_uncertainty}{Compute uncertainty estimates (default: FALSE)}
+\item{compute_uncertainty}{Compute uncertainty estimates when short reads are
+available (default: FALSE)}
 
 \item{verbose}{Print progress messages (default: TRUE)}
+
+\item{k}{Positive integer giving the number of iterations between prior
+updates, starting at \code{prior_start}. The default is \code{1L}. Increasing this
+interval reduces computation and can change estimates. Ignored without a fitted prior.}
+
+\item{backend}{Use the compiled kernels by default ("cpp") or the interpreted implementation ("R").}
+
+\item{prior_update_interval}{Descriptive alternative to \code{k}. Supply either
+argument. The demo image uses \code{k}.}
+
+\item{checkpoint}{Optional list of two functions scoped to this call.
+\code{resume(stage, inputs)} returns \code{NULL} for a new fit or the unchanged
+state captured by \code{save(stage, state)} after a completed iteration.
+Stages are \code{"prequant"} and \code{"postquant"}. The caller manages storage
+and must verify the same index, data, model settings and package version
+before resuming. You may raise \code{max_iter}. Leave this argument \code{NULL}
+to run without saving or restoring state.}
 }
 \value{
 An \code{mpaqt_quant_result} object with full quantification results
@@ -61,7 +84,7 @@ An \code{mpaqt_quant_result} object with full quantification results
 \description{
 Execute the core EM algorithm for transcript quantification with full
 parameter control. This is the main quantification phase that integrates
-short-read and optional long-read data.
+short-read, long-read, or joint data.
 }
 \details{
 Post-quantification performs the main EM algorithm that estimates transcript
@@ -72,6 +95,9 @@ abundances. It can optionally use:
 \item \strong{Prior information} for regularization
 \item \strong{UMI correction} to renormalize P matrices for single-cell data
 }
+
+Without short reads, the long-read bias model uses a fitted intercept only.
+Positional weights, UMI correction, and uncertainty estimation are skipped.
 \subsection{Prior Models}{
 \itemize{
 \item \code{NULL}: No prior, pure maximum likelihood

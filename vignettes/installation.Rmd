@@ -20,7 +20,7 @@ This guide covers installing MPAQT and all its dependencies. MPAQT has both R pa
 
 **R Installation:**
 
-Install R (>= 4.0.0) from [CRAN](https://cran.r-project.org/) with compilation tools (make, zlib, curl).
+Install R (>= 4.0.0) from [CRAN](https://cran.r-project.org/) with a C++17 compiler, make, zlib and curl. R installs `Rcpp` with the other package dependencies.
 
 ---
 
@@ -204,23 +204,35 @@ Ensure all tools are available in your `PATH`.
 
 ## Pre-built Containers and Packages
 
-Instead of installing manually, you can use a verified pre-built container or
-Conda package. Each artifact includes the dependencies for its stated variant.
+### Apptainer {#apptainer}
 
-The published artifacts listed below contain MPAQT 2.4.0.
+For the MPAQT demo, use the [Apptainer image on Zenodo](https://zenodo.org/records/25219483). Run the following commands in the folder containing your analysis.
 
-### Verified Published Variants
+```bash
+wget -O mpaqt-2.5.1.sif \
+  "https://zenodo.org/records/25219483/files/mpaqt-2.5.1.sif?download=1"
+apptainer exec --contain --cleanenv --bind "$PWD:/work" --pwd /work \
+  mpaqt-2.5.1.sif Rscript analysis.R
+```
+
+### Sylabs images and Conda packages
+
+The Sylabs images below contain **MPAQT 2.4.0**, which lacks arguments used in
+the 2.5.1 examples. For the demo, use the [Zenodo image](#apptainer) or install
+MPAQT 2.5.1 from source.
+
+#### Verified Published Variants
 
 | Variant | Verified distribution | Description | Use When |
 |---------|-----------------------|-------------|----------|
-| **stable** | Apptainer `2.4.0`, Conda `r-mpaqt` 2.4.0 | Core indexing dependencies (Biostrings, rtracklayer, kallisto, bustools) | Standard short-read workflows |
-| **full** | Apptainer `2.4.0-full`, Conda `r-mpaqt-full` 2.4.0 | Includes minimap2, samtools, and Bioconductor packages | Long-read FLNC processing and transcriptome extraction |
-| **dev** | Apptainer `2.4.0-dev`, Conda `r-mpaqt-dev` 2.4.0 | Includes development and documentation tools | Development and testing |
+| **stable** | Apptainer `2.4.0`, Conda `r-mpaqt` | Core indexing dependencies (Biostrings, rtracklayer, kallisto, bustools) | Standard short-read workflows |
+| **full** | Apptainer `2.4.0-full`, Conda `r-mpaqt-full` | Includes minimap2, samtools, and Bioconductor packages | Long-read FLNC processing and transcriptome extraction |
+| **dev** | Apptainer `2.4.0-dev`, Conda `r-mpaqt-dev` | Includes development and documentation tools | Development and testing |
 
 Only commands for artifacts whose current publication was verified are shown
 below.
 
-### Apptainer (for HPC)
+#### Apptainer (for HPC)
 
 First, configure the Sylabs Cloud remote (one-time setup):
 
@@ -259,7 +271,7 @@ apptainer pull mpaqt_2.4.0-dev.sif \
   library://csglab/mpaqt/mpaqt:2.4.0-dev
 ```
 
-### Conda
+#### Conda
 
 ```bash
 # Stable
@@ -276,7 +288,7 @@ The stable Conda package includes `Biostrings`, `rtracklayer`, `kallisto`, and
 For the full or development variants, replace `r-mpaqt` with
 `r-mpaqt-full` or `r-mpaqt-dev`, respectively.
 
-### Which Variant Should I Use?
+#### Which Variant Should I Use?
 
 - **stable**: You only need short-read quantification, or you're providing pre-computed long-read counts
 - **full**: You process raw FLNC FASTQ files or extract a transcriptome from a BSgenome reference
@@ -458,7 +470,7 @@ cat("bambu:", requireNamespace("bambu", quietly = TRUE), "\n")
 
 **Illustrative output for a source installation with only required tools:**
 ```
-MPAQT version: 2.4.0
+MPAQT version: 2.5.1
 
      tool available               path
  kallisto      TRUE /path/to/kallisto
